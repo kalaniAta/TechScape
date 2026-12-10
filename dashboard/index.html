@@ -87,6 +87,10 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
           <span>AI Research Agent</span>
         </button>
+        <button class="nav-item" data-tab="monitoring">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          <span>System & AI Monitoring</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
@@ -527,13 +531,19 @@
         </div>
       </section>
 
-      <!-- TAB 10: AI RESEARCH AGENT (PHASE 6) -->
+      <!-- TAB 10: AI RESEARCH AGENT (PHASE 6 & 7) -->
       <section id="tab-agent" class="tab-panel">
         <div class="panel-header">
-          <h2>TechScape AI Research Agent (LangGraph)</h2>
+          <h2>TechScape AI Research Assistant (LangGraph)</h2>
           <p class="panel-subtitle">Ask natural-language questions backed by controlled SQLite analytical tools and citations</p>
         </div>
         <div class="chart-card" style="margin-bottom: 16px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button type="button" class="skill-chip agent-prompt-chip" data-prompt="What are the top skills and co-occurring stacks in Software Engineering?">Software Eng. Skills & Stacks</button>
+            <button type="button" class="skill-chip agent-prompt-chip" data-prompt="Show role experience and LKR salary trends">Role & LKR Salary Trends</button>
+            <button type="button" class="skill-chip agent-prompt-chip" data-prompt="What emerging technologies are appearing in the live feed?">Emerging Live-Feed Tech</button>
+            <button type="button" class="skill-chip agent-prompt-chip" data-prompt="Summarize macroeconomic unemployment and ICT export indicators">Macro Indicators</button>
+          </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <input id="agent-query-input" type="text" placeholder="e.g. What are the top skills and co-occurring stacks in Software Engineering?" style="flex:1;min-width:260px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(15,23,42,0.6);color:inherit;" />
             <select id="agent-tier-select" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(15,23,42,0.6);color:inherit;">
@@ -541,12 +551,27 @@
               <option value="live_feed">Live Feed</option>
             </select>
             <button id="agent-submit-btn" class="modal-action-btn btn-linkedin" style="cursor:pointer;">Ask Agent</button>
+            <button id="agent-download-btn" class="modal-action-btn btn-close" style="cursor:pointer;display:none;">Download .md</button>
           </div>
         </div>
         <div class="chart-card">
           <h3>Evidence-Supported Report</h3>
-          <pre id="agent-report-output" style="white-space:pre-wrap;font-family:inherit;line-height:1.55;margin-top:8px;">Enter a research question above and click "Ask Agent".</pre>
+          <div id="agent-report-output" style="line-height:1.65;margin-top:8px;">Enter a research question above or click a quick prompt.</div>
           <div id="agent-citations-output" style="margin-top:12px;font-size:0.85rem;color:var(--text-dim);"></div>
+        </div>
+      </section>
+
+      <!-- TAB 11: SYSTEM & AI MONITORING (PHASE 7) -->
+      <section id="tab-monitoring" class="tab-panel">
+        <div class="panel-header">
+          <h2>System & AI Performance Monitoring</h2>
+          <p class="panel-subtitle">Real-time telemetry from SQLite (corpus, AI extractions, pipeline health, and agent latency)</p>
+        </div>
+        <div id="monitoring-cards-grid" class="charts-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">
+          <div class="chart-card"><h3>Corpus Coverage</h3><div id="mon-corpus">Loading...</div></div>
+          <div class="chart-card"><h3>AI Extractions</h3><div id="mon-extractions">Loading...</div></div>
+          <div class="chart-card"><h3>Pipeline Health</h3><div id="mon-pipeline">Loading...</div></div>
+          <div class="chart-card"><h3>Agent Telemetry</h3><div id="mon-agent">Loading...</div></div>
         </div>
       </section>
     </main>
@@ -612,6 +637,11 @@
         <div class="modal-skills-section">
           <h4>Extracted Technical Skills & Stack:</h4>
           <div class="skills-tags-container" id="modal-skills-list"></div>
+        </div>
+
+        <div class="modal-skills-section" style="margin-top:12px;">
+          <h4>AI Extraction Audit:</h4>
+          <div id="modal-ai-extraction" style="font-size:0.85rem;color:var(--text-dim);">Checking SQLite audit log...</div>
         </div>
 
         <div class="modal-footer-actions">

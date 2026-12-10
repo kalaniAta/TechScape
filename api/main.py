@@ -6,6 +6,8 @@ pipeline audit logs, and the static dashboard frontend.
 """
 
 import os
+import time
+from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query
@@ -15,7 +17,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from api.deps import get_db
+from python.ai.evaluator import evaluate_against_empirical_baseline
 from python.ai.research_agent import run_research_query
+from python.db.session import init_db
 from python.services.intelligence_service import (
     get_emerging_technologies,
     get_role_and_experience_trends,
@@ -29,16 +33,28 @@ from python.services.job_service import (
     list_jobs,
 )
 from python.services.macro_service import list_macro_indicators
+from python.services.monitoring_service import (
+    get_system_monitoring_metrics,
+    log_agent_query,
+)
 from python.services.pipeline_service import list_pipeline_runs, list_quarantined_records
 from python.services.skill_service import get_top_skills
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DASHBOARD_DIR = os.path.join(PROJECT_ROOT, "dashboard")
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
 app = FastAPI(
     title="TechScape API",
     version="1.0.0",
     description="Sri Lankan IT Labour Market Analytics & Empirical Data Platform API",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -209,12 +225,34 @@ class AgentQueryRequest(BaseModel):
 
 @app.post("/api/agent/query")
 def api_agent_query(payload: AgentQueryRequest, db: Session = Depends(get_db)):
-    return run_research_query(
+    t0 = time.perf_counter()
+    res = run_research_query(
         db,
         query=payload.query,
         dataset_tier=payload.dataset_tier,
         save_report=payload.save_report,
     )
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    log_agent_query(
+        db,
+        query_text=payload.query,
+        dataset_tier=payload.dataset_tier,
+        mode=res.get("mode", "deterministic"),
+        tools_called=res.get("tools_called", []),
+        latency_ms=latency_ms,
+    )
+    res["latency_ms"] = latency_ms
+    return res
+
+
+@app.get("/api/monitoring/metrics")
+def api_monitoring_metrics(db: Session = Depends(get_db)):
+    return get_system_monitoring_metrics(db)
+
+
+@app.get("/api/monitoring/benchmark")
+def api_monitoring_benchmark():
+    return evaluate_against_empirical_baseline()
 
 
 if os.path.isdir(DASHBOARD_DIR):

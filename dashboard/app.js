@@ -929,6 +929,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     jobModal.classList.add('open');
     document.body.style.overflow = 'hidden';
+
+    const aiBox = document.getElementById('modal-ai-extraction');
+    if (aiBox) {
+      if (window.location.protocol === 'file:') {
+        aiBox.textContent = 'Start FastAPI to inspect AI extraction audit records.';
+      } else {
+        aiBox.textContent = 'Loading AI extraction audit...';
+        fetch(`/api/jobs/${encodeURIComponent(job.job_id)}/extractions`)
+          .then(r => (r.ok ? r.json() : null))
+          .then(data => {
+            if (!data || !data.extractions || data.extractions.length === 0) {
+              aiBox.textContent = 'No AI extraction audit record yet for this posting.';
+              return;
+            }
+            const latest = data.extractions[0];
+            aiBox.textContent = `Method: ${latest.extraction_method} | Model: ${latest.model_version} | Confidence: ${latest.confidence_score} | Status: ${latest.review_status}`;
+          })
+          .catch(() => {
+            aiBox.textContent = 'AI extraction audit unavailable.';
+          });
+      }
+    }
   }
 
   function closeJobModal() {
@@ -955,6 +977,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   switchDatasetMode('baseline');
   loadPhase5Intelligence();
   initPhase6ResearchAgent();
+  loadPhase7Monitoring();
 
   async function loadPhase5Intelligence() {
     const banner = document.getElementById('intel-status-banner');
@@ -1009,9 +1032,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     const inputEl = document.getElementById('agent-query-input');
     const tierEl = document.getElementById('agent-tier-select');
     const btnEl = document.getElementById('agent-submit-btn');
+    const dlBtn = document.getElementById('agent-download-btn');
     const outEl = document.getElementById('agent-report-output');
     const citEl = document.getElementById('agent-citations-output');
     if (!inputEl || !tierEl || !btnEl || !outEl || !citEl) return;
+
+    let lastMarkdown = '';
+
+    document.querySelectorAll('.agent-prompt-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        inputEl.value = chip.getAttribute('data-prompt') || '';
+        btnEl.click();
+      });
+    });
+
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => {
+        if (!lastMarkdown) return;
+        const blob = new Blob([lastMarkdown], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'techscape_research_report.md';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    function renderBasicMarkdown(md) {
+      return md
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/^### (.+)$/gm, '<h4 style="margin:8px 0;">$1</h4>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/^- (.+)$/gm, '<div style="margin-left:12px;">• $1</div>')
+        .replace(/\n/g, '<br>');
+    }
 
     btnEl.addEventListener('click', async () => {
       const q = inputEl.value.trim();
@@ -1025,6 +1081,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       outEl.textContent = 'Running LangGraph research tools...';
       citEl.textContent = '';
+      if (dlBtn) dlBtn.style.display = 'none';
       try {
         const res = await fetch('/api/agent/query', {
           method: 'POST',
@@ -1036,13 +1093,40 @@ document.addEventListener('DOMContentLoaded', async () => {
           return;
         }
         const data = await res.json();
-        outEl.textContent = data.answer_markdown || 'No report generated.';
-        const tools = (data.tools_called || []).join(', ');
-        const cits = (data.citations || []).map(c => `${c.dataset_tier} (n=${c.sample_size})`).join(' | ');
-        citEl.textContent = `Mode: ${data.mode} | Tools: ${tools} | Citations: ${cits}`;
+        lastMarkdown = data.answer_markdown || '';
+        outEl.innerHTML = renderBasicMarkdown(lastMarkdown || 'No report generated.');
+        if (dlBtn && lastMarkdown) dlBtn.style.display = 'inline-flex';
+        const tools = (data.tools_called || []).join(', ') || 'none';
+        const cits = (data.citations || []).map(c => `${c.dataset_tier} (n=${c.sample_size})`).join(' | ') || 'N/A';
+        citEl.textContent = `Mode: ${data.mode} | Latency: ${data.latency_ms ?? '-'} ms | Tools: ${tools} | Citations: ${cits}`;
+        loadPhase7Monitoring();
       } catch (_err) {
         outEl.textContent = 'Could not reach /api/agent/query. Ensure FastAPI is running.';
       }
     });
+  }
+
+  async function loadPhase7Monitoring() {
+    const cEl = document.getElementById('mon-corpus');
+    const eEl = document.getElementById('mon-extractions');
+    const pEl = document.getElementById('mon-pipeline');
+    const aEl = document.getElementById('mon-agent');
+    if (!cEl || !eEl || !pEl || !aEl) return;
+    if (window.location.protocol === 'file:') {
+      cEl.textContent = 'Start FastAPI to view live telemetry.';
+      return;
+    }
+    try {
+      const res = await fetch('/api/monitoring/metrics');
+      if (!res.ok) return;
+      const m = await res.json();
+      cEl.innerHTML = `Total Jobs: <strong>${m.corpus.total_jobs}</strong><br>` +
+        Object.entries(m.corpus.jobs_by_tier || {}).map(([k, v]) => `${k}: ${v}`).join('<br>');
+      eEl.innerHTML = `Total: <strong>${m.ai_extractions.total}</strong><br>Avg Confidence: ${m.ai_extractions.avg_confidence ?? 'N/A'}`;
+      pEl.innerHTML = `Runs: <strong>${m.pipeline_health.total_runs}</strong><br>Accepted: ${m.pipeline_health.total_records_accepted}<br>Quarantined: ${m.pipeline_health.total_quarantined_records}`;
+      aEl.innerHTML = `Queries: <strong>${m.agent_telemetry.total_queries}</strong><br>Avg Latency: ${m.agent_telemetry.avg_latency_ms ?? 'N/A'} ms`;
+    } catch (_err) {
+      cEl.textContent = 'Monitoring endpoint unavailable.';
+    }
   }
 });

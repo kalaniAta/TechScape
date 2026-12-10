@@ -32,9 +32,13 @@ source("R/10_industry_evolution_analysis.R")
 cat("\n>>> [4/6] Executing Inferential Statistical Hypothesis Testing...\n")
 source("R/12_inferential_statistics.R")
 
-# 5. Generate Dashboard Data Bundle
-cat("\n>>> [5/6] Exporting Interactive Dashboard Data Bundle...\n")
-source("dashboard/generate_dashboard_data.R")
+# 5. Generate Dashboard Data Bundle (Offline fallback only; gated by env var)
+if (identical(Sys.getenv("TECHSCAPE_EXPORT_DASHBOARD_JS"), "1")) {
+  cat("\n>>> [5/6] Exporting Interactive Dashboard Offline Data Bundle...\n")
+  source("dashboard/generate_dashboard_data.R")
+} else {
+  cat("\n>>> [5/6] Skipping dashboard/data.js export (FastAPI is primary backend; set TECHSCAPE_EXPORT_DASHBOARD_JS=1 to export).\n")
+}
 
 # 6. Execute Test Suite
 cat("\n>>> [6/6] Executing Automated Data Quality & Integrity Test Suite...\n")

@@ -1,0 +1,13 @@
+{
+  "dataset_tier": "empirical_baseline",
+  "exported_at_utc": "2026-12-10T08:14:15.798820+00:00",
+  "jobs_count": 80,
+  "skills_count": 291,
+  "macro_count": 31,
+  "jobs_sha256": "93d436d25b4030f25bbd9c4a20e1083459971956d5e36eef2ac98397bf26a84c",
+  "skills_sha256": "c7a80375e2d513e2c3ca0314cd69403bb87bd70a0b9522bd3ed753cfa534d67f",
+  "macro_sha256": "3f8a4d406a1728b7c16501b038baad812d83181447158541fb61b8ce951964c2",
+  "jobs_csv": "D:\\projects\\TechScape\\data\\processed\\snapshots\\empirical_baseline\\jobs_snapshot.csv",
+  "skills_csv": "D:\\projects\\TechScape\\data\\processed\\snapshots\\empirical_baseline\\job_skills_snapshot.csv",
+  "macro_csv": "D:\\projects\\TechScape\\data\\processed\\snapshots\\empirical_baseline\\macro_snapshot.csv"
+}

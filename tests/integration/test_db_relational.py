@@ -164,7 +164,7 @@ class TestIdempotentSeeding:
 
         assert counts["jobs_inserted"] == 80
         assert counts["skills_inserted"] == 103
-        assert counts["job_skills_inserted"] == 267
+        assert counts["job_skills_inserted"] == 291
         assert counts["macro_inserted"] == 31
 
         with get_session(test_db_engine) as session:
@@ -175,7 +175,7 @@ class TestIdempotentSeeding:
 
             assert job_count == 80
             assert skill_count == 103
-            assert js_count == 267
+            assert js_count == 291
             assert macro_count == 31
 
     def test_re_seeding_is_idempotent(self, test_db_engine):
@@ -193,7 +193,7 @@ class TestIdempotentSeeding:
         # Totals remain strictly constant
         assert second_counts["jobs_total"] == 80
         assert second_counts["skills_total"] == 103
-        assert second_counts["job_skills_total"] == 267
+        assert second_counts["job_skills_total"] == 291
         assert second_counts["macro_total"] == 31
 
 

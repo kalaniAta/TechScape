@@ -72,7 +72,7 @@ def _sync_job_skills(session: Session, job_id: str, skills: List[Dict[str, Any]]
     )
     session.flush()
 
-    seen_skill_ids = set()
+    seen_keys = set()
     for s in skills:
         s_name = str(s.get("skill_name") or "").strip()
         if not s_name:
@@ -80,14 +80,16 @@ def _sync_job_skills(session: Session, job_id: str, skills: List[Dict[str, Any]]
         skill_obj = _get_or_create_skill(
             session, s_name, str(s.get("skill_category") or "Other")
         )
-        if skill_obj.skill_id in seen_skill_ids:
+        s_raw = str(s.get("skill_raw") or s_name).strip()
+        key = (skill_obj.skill_id, s_raw)
+        if key in seen_keys:
             continue
-        seen_skill_ids.add(skill_obj.skill_id)
+        seen_keys.add(key)
         session.add(
             JobSkill(
                 job_id=job_id,
                 skill_id=skill_obj.skill_id,
-                skill_raw=s.get("skill_raw") or s_name,
+                skill_raw=s_raw,
                 is_required=bool(s.get("is_required", True)),
             )
         )

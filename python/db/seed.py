@@ -143,7 +143,9 @@ def seed_database(
         # 3. Seed Job-Skill Associations
         if os.path.exists(skills_path):
             existing_pairs = set(
-                session.execute(select(JobSkill.job_id, JobSkill.skill_id)).all()
+                session.execute(
+                    select(JobSkill.job_id, JobSkill.skill_id, JobSkill.skill_raw)
+                ).all()
             )
             # Reload skills mapping in case new ones were flushed
             skill_map = {
@@ -157,16 +159,17 @@ def seed_database(
                     jid = row["job_id"].strip()
                     s_name = row["skill_name"].strip()
                     s_id = skill_map.get(s_name)
+                    s_raw = _clean_str(row.get("skill_raw")) or ""
 
-                    if s_id and (jid, s_id) not in existing_pairs:
+                    if s_id and (jid, s_id, s_raw) not in existing_pairs:
                         js = JobSkill(
                             job_id=jid,
                             skill_id=s_id,
-                            skill_raw=_clean_str(row.get("skill_raw")),
+                            skill_raw=s_raw,
                             is_required=_clean_bool(row.get("is_required", True))
                         )
                         session.add(js)
-                        existing_pairs.add((jid, s_id))
+                        existing_pairs.add((jid, s_id, s_raw))
                         counts["job_skills_inserted"] += 1
 
             counts["job_skills_total"] = len(existing_pairs)

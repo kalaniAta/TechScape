@@ -22,6 +22,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from python.db.export_snapshot import export_tier_snapshot
 from python.preprocessing.raw_validator import validate_dataset_pair
 from python.preprocessing.text_hygiene import verify_directory_encodings
 
@@ -210,6 +211,7 @@ def main():
         description="TechScape Master Orchestrator: Python Preflight -> R Analytics -> Artifact Verification"
     )
     parser.add_argument("--preflight-only", action="store_true", help="Run only Python text hygiene and schema checks")
+    parser.add_argument("--export-snapshot", action="store_true", help="Export empirical_baseline snapshot from SQLite for R")
     parser.add_argument("--r-pipeline", action="store_true", help="Run only R analytical pipeline")
     parser.add_argument("--verbose", "-v", action="store_true", help="Display full verbose subprocess output")
     parser.add_argument("--all", action="store_true", default=True, help="Execute complete hybrid pipeline (default)")
@@ -237,6 +239,16 @@ def main():
         if args.preflight_only:
             print("\n[OK] Preflight checks complete.")
             sys.exit(0)
+
+    # Step 1b: Export controlled empirical_baseline snapshot from SQLite for R
+    snapshot_dir = os.path.join(PROJECT_ROOT, "data", "processed", "snapshots", "empirical_baseline")
+    snapshot_meta = export_tier_snapshot(snapshot_dir, dataset_tier="empirical_baseline")
+    print(
+        f"[SNAPSHOT] Exported empirical_baseline ({snapshot_meta['jobs_count']} jobs, "
+        f"{snapshot_meta['skills_count']} skills) -> {snapshot_dir}"
+    )
+    if args.export_snapshot:
+        sys.exit(0)
 
     # Step 2: R Pipeline
     if not rscript_bin:

@@ -2,7 +2,7 @@
 
 **Status:** Proposed for Approval  
 **Prerequisites:** Phase 1 (SQLite + WAL, `dataset_tier`, `UnifiedIngestionPipeline`, `JobVersion`, `JobRawContent`) — **Completed (`0867589`)**  
-**Existing Dependencies Ready:** `fastapi>=0.110.0`, `uvicorn[standard]>=0.28.0`, `pydantic>=2.5.0`, `sqlalchemy>=2.0.0`, `httpx>=0.27.0` (in [pyproject.toml](file:///d:/projects/TechScape/pyproject.toml) and [requirements.txt](file:///d:/projects/TechScape/requirements.txt)).
+**Existing Dependencies Ready:** `fastapi>=0.110.0`, `uvicorn[standard]>=0.28.0`, `pydantic>=2.5.0`, `sqlalchemy>=2.0.0`, `httpx>=0.27.0` (in [pyproject.toml](pyproject.toml) and [requirements.txt](requirements.txt)).
 
 ---
 
@@ -11,7 +11,7 @@
 1. **Build FastAPI (`api/`):** Expose a clean, typed REST API backed by `data/techscape.db`.
 2. **Create Database Service Layers (`python/services/`):** Decouple SQLAlchemy queries and aggregations from HTTP route handlers so both FastAPI and future Phase 4 AI agents (LangGraph) can reuse the same services.
 3. **Implement Core Endpoints:** Jobs (with version history & raw content), Skills, Macroeconomic Indicators, and Pipeline/Quarantine Audit endpoints.
-4. **Establish Dashboard-to-Backend Connection:** Update [dashboard/app.js](file:///d:/projects/TechScape/dashboard/app.js) to fetch `/api/*` when served by FastAPI, while retaining `dashboard/data.js` as an explicit offline fallback.
+4. **Establish Dashboard-to-Backend Connection:** Update [dashboard/app.js](dashboard/app.js) to fetch `/api/*` when served by FastAPI, while retaining `dashboard/data.js` as an explicit offline fallback.
 5. **Remove Competing Dashboard Data Writers:** Stop `dashboard/generate_dashboard_data.R` and `python/live_updater.py` from competing to overwrite `dashboard/data.js`.
 
 ---
@@ -49,7 +49,7 @@ flowchart LR
 - **Acceptance Criteria:** `uvicorn api.main:app --reload` starts cleanly; OpenAPI docs available at `/docs`; `/api/health` verifies SQLite WAL connectivity.
 
 ### P2.3 – Dashboard-to-Backend Connection (`dashboard/app.js`)
-- **Modified Files:** [dashboard/app.js](file:///d:/projects/TechScape/dashboard/app.js)
+- **Modified Files:** [dashboard/app.js](dashboard/app.js)
 - **Changes:**
   - Add an async `loadDashboardData(tier)` loader that attempts `fetch('/api/jobs?dataset_tier=...')`, `fetch('/api/skills/top?dataset_tier=...')`, and `fetch('/api/macro')`.
   - If `fetch` fails (e.g., opened via `file://` or static GitHub Pages), gracefully fall back to `window.TECHSCAPE_DATA` from `dashboard/data.js`.
@@ -57,8 +57,8 @@ flowchart LR
 
 ### P2.4 – Remove Competing `dashboard/data.js` Writers
 - **Modified Files:**
-  - [python/live_updater.py](file:///d:/projects/TechScape/python/live_updater.py): Add `--no-dashboard-export` flag (or move `dashboard/data.js` generation to a dedicated `python/db/export_dashboard_js.py` script reading from SQLite).
-  - [dashboard/generate_dashboard_data.R](file:///d:/projects/TechScape/dashboard/generate_dashboard_data.R): Mark as deprecated/offline-only; remove automatic overwrite from `R/13_run_complete_ecosystem.R` (or gate behind an explicit flag).
+  - [python/live_updater.py](python/live_updater.py): Add `--no-dashboard-export` flag (or move `dashboard/data.js` generation to a dedicated `python/db/export_dashboard_js.py` script reading from SQLite).
+  - [dashboard/generate_dashboard_data.R](dashboard/generate_dashboard_data.R): Mark as deprecated/offline-only; remove automatic overwrite from `R/13_run_complete_ecosystem.R` (or gate behind an explicit flag).
 - **Acceptance Criteria:** Only one canonical exporter can write `dashboard/data.js` on demand; normal `live_updater.py` and `R/13` runs no longer overwrite each other.
 
 ### P2.5 – API & Service Integration Tests (`tests/`)

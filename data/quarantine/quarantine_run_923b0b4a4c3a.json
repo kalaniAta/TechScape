@@ -1,0 +1,47 @@
+{
+  "run_id": "run_923b0b4a4c3a",
+  "source_name": "TopJobs",
+  "quarantine_count": 1,
+  "generated_at": "2026-12-10T08:03:30.365168+00:00",
+  "records": [
+    {
+      "quarantine_id": "QL-run_923b0b4a4c3a-0001",
+      "run_id": "run_923b0b4a4c3a",
+      "source_name": "TopJobs",
+      "record_index": 1,
+      "raw_payload": {
+        "job_id": "BAD_001",
+        "job_title": "Unknown Role",
+        "company": "Test"
+      },
+      "errors": [
+        {
+          "field": "date_posted",
+          "error_type": "missing",
+          "message": "Field required"
+        },
+        {
+          "field": "job_title",
+          "error_type": "value_error",
+          "message": "Value error, Field 'job_title' contains invalid placeholder: 'Unknown Role'"
+        },
+        {
+          "field": "company",
+          "error_type": "value_error",
+          "message": "Value error, Field 'company' contains invalid placeholder: 'Test'"
+        },
+        {
+          "field": "source",
+          "error_type": "missing",
+          "message": "Field required"
+        },
+        {
+          "field": "source_url",
+          "error_type": "missing",
+          "message": "Field required"
+        }
+      ],
+      "timestamp_utc": "2026-12-10T08:03:30.365081+00:00"
+    }
+  ]
+}

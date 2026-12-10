@@ -15,7 +15,7 @@ from typing import Dict, Optional
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 
-from python.db.models import Job, JobSkill, Skill
+from python.db.models import Job, JobSkill, MacroIndicator, Skill
 from python.db.session import get_engine, get_session
 
 JOB_CSV_COLUMNS = [
@@ -51,6 +51,17 @@ SKILL_CSV_COLUMNS = [
     "is_required",
 ]
 
+MACRO_CSV_COLUMNS = [
+    "indicator_id",
+    "indicator_name",
+    "year",
+    "quarter",
+    "population_group",
+    "value",
+    "unit",
+    "source",
+]
+
 
 def _sha256_file(path: str) -> str:
     h = hashlib.sha256()
@@ -71,6 +82,7 @@ def export_tier_snapshot(
 
     jobs_path = os.path.join(output_dir, "jobs_snapshot.csv")
     skills_path = os.path.join(output_dir, "job_skills_snapshot.csv")
+    macro_path = os.path.join(output_dir, "macro_snapshot.csv")
     meta_path = os.path.join(output_dir, "snapshot_metadata.json")
 
     with get_session(eng) as session:
@@ -137,15 +149,42 @@ def export_tier_snapshot(
                     }
                 )
 
+        macro_rows = (
+            session.execute(
+                select(MacroIndicator).order_by(MacroIndicator.year, MacroIndicator.indicator_id)
+            )
+            .scalars()
+            .all()
+        )
+        with open(macro_path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=MACRO_CSV_COLUMNS)
+            writer.writeheader()
+            for m in macro_rows:
+                writer.writerow(
+                    {
+                        "indicator_id": m.indicator_id,
+                        "indicator_name": m.indicator_name,
+                        "year": m.year,
+                        "quarter": m.quarter or "",
+                        "population_group": m.population_group or "",
+                        "value": m.value,
+                        "unit": m.unit or "",
+                        "source": m.source or "",
+                    }
+                )
+
     metadata = {
         "dataset_tier": dataset_tier,
         "exported_at_utc": datetime.now(timezone.utc).isoformat(),
         "jobs_count": len(jobs),
         "skills_count": len(skill_rows),
+        "macro_count": len(macro_rows),
         "jobs_sha256": _sha256_file(jobs_path),
         "skills_sha256": _sha256_file(skills_path),
+        "macro_sha256": _sha256_file(macro_path),
         "jobs_csv": jobs_path,
         "skills_csv": skills_path,
+        "macro_csv": macro_path,
     }
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2)

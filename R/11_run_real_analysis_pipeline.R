@@ -12,6 +12,7 @@ source("R/01_import.R")
 source("R/02_validate.R")
 source("R/03_clean.R")
 source("R/04_transform.R")
+source("R/lib_eda_helpers.R")
 
 cat("\n==============================================================\n")
 cat("       TECHSCAPE VERIFIED REAL DATA ANALYTICAL PIPELINE       \n")
@@ -24,11 +25,21 @@ dir.create("outputs/findings", recursive = TRUE, showWarnings = FALSE)
 dir.create("data/processed", recursive = TRUE, showWarnings = FALSE)
 
 # ------------------------------------------------------------------------------
-# 1. Ingestion & Validation of Real Sourced Sample
+# 1. Ingestion & Validation of Real Sourced Sample (or Controlled DB Snapshot)
 # ------------------------------------------------------------------------------
 cat("\n[STAGE 1] Ingesting & Validating Real Sourced Dataset...\n")
-real_jobs_raw_path <- "data/real_sample/jobs_real_sample.csv"
-real_skills_raw_path <- "data/real_sample/job_skills_real_sample.csv"
+use_snapshot <- identical(Sys.getenv("TECHSCAPE_USE_DB_SNAPSHOT"), "1")
+snap_jobs_path <- "data/processed/snapshots/empirical_baseline/jobs_snapshot.csv"
+snap_skills_path <- "data/processed/snapshots/empirical_baseline/job_skills_snapshot.csv"
+
+if (use_snapshot && file.exists(snap_jobs_path) && file.exists(snap_skills_path)) {
+  cat("  -> Using controlled SQLite snapshot: data/processed/snapshots/empirical_baseline/\n")
+  real_jobs_raw_path <- snap_jobs_path
+  real_skills_raw_path <- snap_skills_path
+} else {
+  real_jobs_raw_path <- "data/real_sample/jobs_real_sample.csv"
+  real_skills_raw_path <- "data/real_sample/job_skills_real_sample.csv"
+}
 
 raw_real_data <- import_dataset_pair(real_jobs_raw_path, real_skills_raw_path)
 real_val <- validate_dataset(raw_real_data$jobs, raw_real_data$skills, dataset_name = "Empirical Sri Lankan IT Sample")
@@ -73,10 +84,7 @@ macro_df <- if (file.exists(macro_file)) read.csv(macro_file, stringsAsFactors =
 # 4. Real Analysis 1: Career Category Market Share (RQ2)
 # ------------------------------------------------------------------------------
 cat("\n[STAGE 4] Analyzing Real Career Category Distribution...\n")
-career_dist <- as.data.frame(table(jobs$career_category), stringsAsFactors = FALSE)
-names(career_dist) <- c("Career_Category", "Posting_Count")
-career_dist <- career_dist[order(-career_dist$Posting_Count), ]
-career_dist$Share_Pct <- round((career_dist$Posting_Count / n_jobs) * 100, 2)
+career_dist <- compute_career_distribution(jobs)
 write.csv(career_dist, "outputs/tables/real_tab_05_career_distribution.csv", row.names = FALSE)
 
 png("outputs/figures/real_fig_05_career_distribution.png", width = 2000, height = 1300, res = 200)

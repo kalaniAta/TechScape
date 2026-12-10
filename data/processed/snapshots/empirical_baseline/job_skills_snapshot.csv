@@ -1,0 +1,292 @@
+job_id,skill_name,skill_category,skill_raw,is_required
+REAL_00001,Docker,Cloud/DevOps,Docker,FALSE
+REAL_00001,Java,Programming Language,Java 17,TRUE
+REAL_00001,Microservices,Tool/Methodology,Microservices,TRUE
+REAL_00001,PostgreSQL,Database,PostgreSQL,TRUE
+REAL_00001,Spring Boot,Framework/Library,Spring Boot,TRUE
+REAL_00002,Cypress,Tool/Methodology,Cypress.io,TRUE
+REAL_00002,JIRA,Tool/Methodology,JIRA,FALSE
+REAL_00002,Java,Programming Language,Java,TRUE
+REAL_00002,Selenium,Tool/Methodology,Selenium WebDriver,TRUE
+REAL_00002,TestNG,Framework/Library,TestNG,TRUE
+REAL_00003,AWS,Cloud/DevOps,AWS,TRUE
+REAL_00003,CI/CD,Tool/Methodology,CI/CD,TRUE
+REAL_00003,Kubernetes,Cloud/DevOps,Kubernetes,TRUE
+REAL_00003,Linux,Tool/Methodology,Linux,TRUE
+REAL_00003,Terraform,Cloud/DevOps,Terraform,TRUE
+REAL_00004,LangChain,Framework/Library,LLM / LangChain,TRUE
+REAL_00004,NLP,Domain/Other,NLP,TRUE
+REAL_00004,PyTorch,Framework/Library,PyTorch,TRUE
+REAL_00004,Python,Programming Language,Python 3,TRUE
+REAL_00004,SQL,Database,SQL,TRUE
+REAL_00005,Design Systems,Tool/Methodology,Design Systems,TRUE
+REAL_00005,Figma,Tool/Methodology,Figma,TRUE
+REAL_00005,User Research,Domain/Other,User Research,TRUE
+REAL_00005,Wireframing,Tool/Methodology,Wireframing,TRUE
+REAL_00006,Network Security,Domain/Other,Network Security,TRUE
+REAL_00006,SIEM,Tool/Methodology,SIEM,TRUE
+REAL_00006,SOC,Domain/Other,SOC Operations,TRUE
+REAL_00006,Splunk,Tool/Methodology,Splunk,TRUE
+REAL_00007,AWS,Cloud/DevOps,AWS,FALSE
+REAL_00007,Node.js,Framework/Library,NodeJS,TRUE
+REAL_00007,PostgreSQL,Database,PostgreSQL,TRUE
+REAL_00007,React,Framework/Library,React.js,TRUE
+REAL_00007,TypeScript,Programming Language,TypeScript,TRUE
+REAL_00008,Git,Tool/Methodology,Git,TRUE
+REAL_00008,HTML/CSS,Programming Language,HTML5/CSS3,TRUE
+REAL_00008,JavaScript,Programming Language,JavaScript,TRUE
+REAL_00008,React,Framework/Library,React,TRUE
+REAL_00009,Agile,Tool/Methodology,Agile/Scrum,TRUE
+REAL_00009,Business Analysis,Domain/Other,Business Analysis,TRUE
+REAL_00009,JIRA,Tool/Methodology,JIRA,TRUE
+REAL_00009,SQL,Database,SQL Queries,TRUE
+REAL_00010,Cisco,Tool/Methodology,Cisco Routing & Switching,TRUE
+REAL_00010,Linux,Tool/Methodology,Linux Administration,TRUE
+REAL_00010,Network Security,Domain/Other,Firewall Management,TRUE
+REAL_00010,Windows Server,Tool/Methodology,Windows Server,TRUE
+REAL_00011,.NET,Framework/Library,.NET Core,TRUE
+REAL_00011,Angular,Framework/Library,Angular 14+,TRUE
+REAL_00011,C#,Programming Language,C# .NET Core,TRUE
+REAL_00011,Microsoft SQL Server,Database,MS SQL Server,TRUE
+REAL_00012,API Testing,Tool/Methodology,API Testing,TRUE
+REAL_00012,Manual Testing,Tool/Methodology,Manual Testing,TRUE
+REAL_00012,Postman,Tool/Methodology,Postman,TRUE
+REAL_00012,RestAssured,Framework/Library,RestAssured,TRUE
+REAL_00013,AWS,Cloud/DevOps,AWS Security,TRUE
+REAL_00013,Azure,Cloud/DevOps,Azure Cloud,TRUE
+REAL_00013,IAM,Domain/Other,IAM,TRUE
+REAL_00013,Kubernetes,Cloud/DevOps,Kubernetes Security,TRUE
+REAL_00014,Azure,Cloud/DevOps,Azure Synapse,TRUE
+REAL_00014,ETL,Tool/Methodology,ETL Pipelines,TRUE
+REAL_00014,Microsoft SQL Server,Database,SQL Server,TRUE
+REAL_00014,PySpark,Framework/Library,PySpark,TRUE
+REAL_00014,Python,Programming Language,Python,TRUE
+REAL_00015,Active Directory,Tool/Methodology,Active Directory,TRUE
+REAL_00015,Hardware,Domain/Other,Troubleshooting,TRUE
+REAL_00015,Hardware,Domain/Other,Hardware Support,TRUE
+REAL_00015,Windows Server,Tool/Methodology,Windows 10/11,TRUE
+REAL_00016,Agile,Tool/Methodology,Scrum / Agile,TRUE
+REAL_00016,Agile,Tool/Methodology,Sprint Planning,TRUE
+REAL_00016,JIRA,Tool/Methodology,JIRA / Confluence,TRUE
+REAL_00016,Project Management,Domain/Other,Project Management,TRUE
+REAL_00017,Dart,Programming Language,Dart,TRUE
+REAL_00017,Flutter,Framework/Library,Flutter,TRUE
+REAL_00017,Flutter,Framework/Library,State Management,TRUE
+REAL_00017,REST API,Tool/Methodology,REST APIs,TRUE
+REAL_00018,OpenCV,Framework/Library,OpenCV,TRUE
+REAL_00018,PyTorch,Framework/Library,PyTorch,TRUE
+REAL_00018,Python,Programming Language,Python,TRUE
+REAL_00018,TensorFlow,Framework/Library,TensorFlow,FALSE
+REAL_00019,Docker,Cloud/DevOps,Docker,TRUE
+REAL_00019,Grafana,Tool/Methodology,Grafana,TRUE
+REAL_00019,Kubernetes,Cloud/DevOps,Kubernetes,TRUE
+REAL_00019,Linux,Tool/Methodology,Linux Shell Scripting,TRUE
+REAL_00019,Prometheus,Tool/Methodology,Prometheus,TRUE
+REAL_00020,Figma,Tool/Methodology,Figma,TRUE
+REAL_00020,Prototyping,Tool/Methodology,Prototyping,TRUE
+REAL_00020,UI/UX,Domain/Other,UI Design,TRUE
+REAL_00021,Go,Programming Language,Golang,TRUE
+REAL_00021,Microservices,Tool/Methodology,Microservices Architecture,TRUE
+REAL_00021,PostgreSQL,Database,PostgreSQL,TRUE
+REAL_00021,gRPC,Framework/Library,gRPC,TRUE
+REAL_00022,JIRA,Tool/Methodology,Bug Reporting,TRUE
+REAL_00022,Manual Testing,Tool/Methodology,Manual QA,TRUE
+REAL_00022,Manual Testing,Tool/Methodology,Test Cases,TRUE
+REAL_00023,Burp Suite,Tool/Methodology,Burp Suite,TRUE
+REAL_00023,Linux,Tool/Methodology,Kali Linux,TRUE
+REAL_00023,OWASP,Domain/Other,OWASP Top 10,TRUE
+REAL_00023,Vulnerability Assessment,Domain/Other,Vulnerability Assessment,TRUE
+REAL_00024,Active Directory,Tool/Methodology,Active Directory,TRUE
+REAL_00024,Hardware,Domain/Other,Desktop Support,TRUE
+REAL_00024,Network Security,Domain/Other,LAN/WAN Troubleshooting,TRUE
+REAL_00025,CI/CD,Tool/Methodology,Mobile CI/CD,FALSE
+REAL_00025,React Native,Framework/Library,React Native,TRUE
+REAL_00025,Redux,Framework/Library,Redux,TRUE
+REAL_00025,TypeScript,Programming Language,TypeScript,TRUE
+REAL_00026,Data Modeling,Domain/Other,Data Modeling,TRUE
+REAL_00026,Excel,Tool/Methodology,Excel,TRUE
+REAL_00026,Microsoft SQL Server,Database,SQL Server,TRUE
+REAL_00026,Power BI,Tool/Methodology,Power BI,TRUE
+REAL_00027,Agile,Tool/Methodology,User Stories,TRUE
+REAL_00027,Agile,Tool/Methodology,Agile Methodologies,TRUE
+REAL_00027,Product Management,Domain/Other,Product Backlog Management,TRUE
+REAL_00028,Azure,Cloud/DevOps,Microsoft Azure,TRUE
+REAL_00028,CI/CD,Tool/Methodology,CI/CD Pipelines,TRUE
+REAL_00028,Kubernetes,Cloud/DevOps,Kubernetes (AKS),TRUE
+REAL_00028,Terraform,Cloud/DevOps,Terraform,TRUE
+REAL_00029,Manual Testing,Tool/Methodology,Test Automation Architecture,TRUE
+REAL_00029,Playwright,Tool/Methodology,Playwright,TRUE
+REAL_00029,Selenium,Tool/Methodology,Selenium,TRUE
+REAL_00029,TypeScript,Programming Language,TypeScript,TRUE
+REAL_00030,Git,Tool/Methodology,Git,TRUE
+REAL_00030,Java,Programming Language,Java,TRUE
+REAL_00030,Java,Programming Language,OOP Concepts,TRUE
+REAL_00030,SQL,Database,SQL,TRUE
+REAL_00031,Design Systems,Tool/Methodology,Design Tokens,TRUE
+REAL_00031,Figma,Tool/Methodology,Figma,TRUE
+REAL_00031,UI/UX,Domain/Other,Mobile & Web UI,TRUE
+REAL_00032,Network Security,Domain/Other,Threat Hunting,TRUE
+REAL_00032,Network Security,Domain/Other,Incident Response,TRUE
+REAL_00032,SOC,Domain/Other,SOC Management,TRUE
+REAL_00033,Laravel,Framework/Library,Laravel 10,TRUE
+REAL_00033,MySQL,Database,MySQL,TRUE
+REAL_00033,PHP,Programming Language,PHP,TRUE
+REAL_00033,Vue,Framework/Library,Vue.js,TRUE
+REAL_00034,LangChain,Framework/Library,LangChain,TRUE
+REAL_00034,NLP,Domain/Other,RAG,TRUE
+REAL_00034,Python,Programming Language,Python,TRUE
+REAL_00034,Vector Database,Database,Pinecone / ChromaDB,TRUE
+REAL_00035,Cisco,Tool/Methodology,NOC Monitoring,TRUE
+REAL_00035,Linux,Tool/Methodology,SolarWinds / Zabbix,TRUE
+REAL_00035,Network Security,Domain/Other,TCP/IP,TRUE
+REAL_00036,Agile,Tool/Methodology,BPMN,TRUE
+REAL_00036,Business Analysis,Domain/Other,ERP Systems,TRUE
+REAL_00036,Business Analysis,Domain/Other,Requirements Analysis,TRUE
+REAL_00037,Django,Framework/Library,Django,TRUE
+REAL_00037,PostgreSQL,Database,PostgreSQL,TRUE
+REAL_00037,Python,Programming Language,Python 3,TRUE
+REAL_00037,React,Framework/Library,ReactJS,TRUE
+REAL_00038,JMeter,Tool/Methodology,JMeter,TRUE
+REAL_00038,K6,Tool/Methodology,K6,TRUE
+REAL_00038,Manual Testing,Tool/Methodology,Performance Testing,TRUE
+REAL_00039,CI/CD,Tool/Methodology,CI/CD Security,TRUE
+REAL_00039,DevSecOps,Cloud/DevOps,DevSecOps,TRUE
+REAL_00039,SonarQube,Tool/Methodology,SonarQube,TRUE
+REAL_00040,Azure,Cloud/DevOps,Azure Data Factory,FALSE
+REAL_00040,DAX,Programming Language,DAX,TRUE
+REAL_00040,Power BI,Tool/Methodology,Power BI,TRUE
+REAL_00041,JIRA,Tool/Methodology,JIRA,TRUE
+REAL_00041,Manual Testing,Tool/Methodology,Manual QA,TRUE
+REAL_00041,Manual Testing,Tool/Methodology,Test Case Writing,TRUE
+REAL_00042,C++,Programming Language,C++17/20,TRUE
+REAL_00042,C++,Programming Language,Low Latency Architecture,TRUE
+REAL_00042,C++,Programming Language,Multithreading,TRUE
+REAL_00042,Linux,Tool/Methodology,Linux,TRUE
+REAL_00043,Active Directory,Tool/Methodology,Active Directory,TRUE
+REAL_00043,Windows Server,Tool/Methodology,Windows Server 2022,TRUE
+REAL_00043,Windows Server,Tool/Methodology,VMware vSphere,TRUE
+REAL_00044,Design Systems,Tool/Methodology,Design Leadership,TRUE
+REAL_00044,Figma,Tool/Methodology,Figma,TRUE
+REAL_00044,UI/UX,Domain/Other,User Journey Mapping,TRUE
+REAL_00045,GRC,Domain/Other,GRC,TRUE
+REAL_00045,ISO 27001,Domain/Other,ISO 27001,TRUE
+REAL_00045,Security Audit,Domain/Other,Security Audit,TRUE
+REAL_00046,Agile,Tool/Methodology,Agile Coaching,TRUE
+REAL_00046,Agile,Tool/Methodology,Scrum Framework,TRUE
+REAL_00046,JIRA,Tool/Methodology,JIRA,TRUE
+REAL_00047,PostgreSQL,Database,PostgreSQL,TRUE
+REAL_00047,Rails,Framework/Library,Ruby on Rails,TRUE
+REAL_00047,Ruby,Programming Language,Ruby,TRUE
+REAL_00048,Kafka,Tool/Methodology,Apache Kafka,TRUE
+REAL_00048,Scala,Programming Language,Scala,TRUE
+REAL_00048,Spark,Framework/Library,Apache Spark,TRUE
+REAL_00048,Spark,Framework/Library,Hadoop/Data Lake,TRUE
+REAL_00049,GCP,Cloud/DevOps,Google Cloud Platform (GCP),TRUE
+REAL_00049,Kubernetes,Cloud/DevOps,Kubernetes (GKE),TRUE
+REAL_00049,Terraform,Cloud/DevOps,Terraform,TRUE
+REAL_00050,Next.js,Framework/Library,Next.js,TRUE
+REAL_00050,React,Framework/Library,React,TRUE
+REAL_00050,Tailwind CSS,Framework/Library,TailwindCSS,FALSE
+REAL_00050,TypeScript,Programming Language,TypeScript,TRUE
+REAL_00051,CI/CD,Tool/Methodology,GitLab CI / GitHub Actions,TRUE
+REAL_00051,Docker,Cloud/DevOps,Docker,TRUE
+REAL_00051,Linux,Tool/Methodology,Linux,TRUE
+REAL_00052,Playwright,Tool/Methodology,Playwright,TRUE
+REAL_00052,Playwright,Tool/Methodology,Appium,FALSE
+REAL_00052,TypeScript,Programming Language,TypeScript,TRUE
+REAL_00053,AWS,Cloud/DevOps,Cloud Architecture,TRUE
+REAL_00053,Microservices,Tool/Methodology,Enterprise Architecture,TRUE
+REAL_00053,Microservices,Tool/Methodology,Microservices,TRUE
+REAL_00054,Pandas,Framework/Library,Pandas,TRUE
+REAL_00054,Python,Programming Language,Python,TRUE
+REAL_00054,SQL,Database,SQL,TRUE
+REAL_00054,Scikit-Learn,Framework/Library,Scikit-Learn,TRUE
+REAL_00055,Network Security,Domain/Other,Fortinet Firewalls,TRUE
+REAL_00055,Network Security,Domain/Other,Palo Alto Networks,TRUE
+REAL_00055,Network Security,Domain/Other,VPN / IPSec,TRUE
+REAL_00056,Figma,Tool/Methodology,Figma,TRUE
+REAL_00056,User Research,Domain/Other,User Research,TRUE
+REAL_00056,Wireframing,Tool/Methodology,Wireframing & Prototyping,TRUE
+REAL_00057,Hardware,Domain/Other,Helpdesk Support,TRUE
+REAL_00057,Hardware,Domain/Other,Hardware Troubleshooting,TRUE
+REAL_00057,JIRA,Tool/Methodology,JIRA Service Management,TRUE
+REAL_00058,Agile,Tool/Methodology,Agile/Scrum,TRUE
+REAL_00058,Business Analysis,Domain/Other,Requirements Gathering,TRUE
+REAL_00058,Business Analysis,Domain/Other,Functional Specifications,TRUE
+REAL_00059,.NET,Framework/Library,.NET 8,TRUE
+REAL_00059,C#,Programming Language,C#,TRUE
+REAL_00059,Microsoft SQL Server,Database,SQL Server,TRUE
+REAL_00060,AWS,Cloud/DevOps,AWS / GCP,TRUE
+REAL_00060,Kubernetes,Cloud/DevOps,Kubernetes,TRUE
+REAL_00060,Project Management,Domain/Other,Team Leadership,TRUE
+REAL_00060,Terraform,Cloud/DevOps,Infrastructure as Code,TRUE
+REAL_00061,Java,Programming Language,Java 17,TRUE
+REAL_00061,Kafka,Tool/Methodology,Kafka,FALSE
+REAL_00061,Microservices,Tool/Methodology,Microservices,TRUE
+REAL_00061,Spring Boot,Framework/Library,Spring Boot,TRUE
+REAL_00062,AWS,Cloud/DevOps,AWS Cloud,TRUE
+REAL_00062,AWS,Cloud/DevOps,Cloud Architecture,TRUE
+REAL_00062,Kubernetes,Cloud/DevOps,Kubernetes,TRUE
+REAL_00062,Terraform,Cloud/DevOps,Terraform,TRUE
+REAL_00063,Excel,Tool/Methodology,Excel,TRUE
+REAL_00063,Power BI,Tool/Methodology,Power BI,TRUE
+REAL_00063,SQL,Database,SQL,TRUE
+REAL_00064,Node.js,Framework/Library,Node.js,TRUE
+REAL_00064,PostgreSQL,Database,PostgreSQL,TRUE
+REAL_00064,React,Framework/Library,React,TRUE
+REAL_00064,TypeScript,Programming Language,TypeScript,TRUE
+REAL_00065,API Testing,Tool/Methodology,API Testing,TRUE
+REAL_00065,Cypress,Tool/Methodology,Cypress.io,TRUE
+REAL_00065,JavaScript,Programming Language,JavaScript,TRUE
+REAL_00066,Linux,Tool/Methodology,Linux,TRUE
+REAL_00066,Network Security,Domain/Other,Network Security,TRUE
+REAL_00066,Vulnerability Assessment,Domain/Other,Vulnerability Assessment,TRUE
+REAL_00067,Figma,Tool/Methodology,Figma,TRUE
+REAL_00067,Prototyping,Tool/Methodology,Prototyping,TRUE
+REAL_00067,UI/UX,Domain/Other,UI Design,TRUE
+REAL_00068,AWS,Cloud/DevOps,AWS,TRUE
+REAL_00068,CI/CD,Tool/Methodology,ArgoCD,TRUE
+REAL_00068,Kubernetes,Cloud/DevOps,Kubernetes,TRUE
+REAL_00068,Terraform,Cloud/DevOps,Terraform,TRUE
+REAL_00069,AWS,Cloud/DevOps,AWS,FALSE
+REAL_00069,Django,Framework/Library,FastAPI,TRUE
+REAL_00069,PostgreSQL,Database,PostgreSQL,TRUE
+REAL_00069,Python,Programming Language,Python,TRUE
+REAL_00070,Database,Database,Snowflake,TRUE
+REAL_00070,Python,Programming Language,Python,TRUE
+REAL_00070,SQL,Database,SQL,TRUE
+REAL_00070,Tool/Methodology,Tool/Methodology,DBT,TRUE
+REAL_00071,Active Directory,Tool/Methodology,Active Directory,TRUE
+REAL_00071,Networking,Domain/Other,Networking,TRUE
+REAL_00071,Windows Server,Tool/Methodology,Windows Server,TRUE
+REAL_00072,Agile,Tool/Methodology,Agile,TRUE
+REAL_00072,Agile,Tool/Methodology,Scrum,TRUE
+REAL_00072,JIRA,Tool/Methodology,JIRA,TRUE
+REAL_00073,JMeter,Tool/Methodology,JMeter,TRUE
+REAL_00073,Java,Programming Language,Java,FALSE
+REAL_00073,Manual Testing,Tool/Methodology,Performance Testing,TRUE
+REAL_00074,Git,Tool/Methodology,Git,TRUE
+REAL_00074,Java,Programming Language,Java,TRUE
+REAL_00074,Java,Programming Language,OOP Concepts,TRUE
+REAL_00074,Spring Boot,Framework/Library,Spring Boot,TRUE
+REAL_00075,Design Systems,Tool/Methodology,Design Systems,TRUE
+REAL_00075,Figma,Tool/Methodology,Figma,TRUE
+REAL_00075,User Research,Domain/Other,User Research,TRUE
+REAL_00076,Docker,Cloud/DevOps,Docker,TRUE
+REAL_00076,Linux,Tool/Methodology,Linux,TRUE
+REAL_00076,Linux,Tool/Methodology,Bash Scripting,TRUE
+REAL_00077,Network Security,Domain/Other,Threat Intel,TRUE
+REAL_00077,SIEM,Tool/Methodology,SIEM,TRUE
+REAL_00077,Splunk,Tool/Methodology,Splunk,TRUE
+REAL_00078,Data & AI / ML,Domain/Other,Machine Learning,TRUE
+REAL_00078,Programming Language,Programming Language,R,TRUE
+REAL_00078,Python,Programming Language,Python,TRUE
+REAL_00078,SQL,Database,SQL,TRUE
+REAL_00079,.NET,Framework/Library,.NET Core,TRUE
+REAL_00079,C#,Programming Language,C#,TRUE
+REAL_00079,Microsoft SQL Server,Database,SQL Server,TRUE
+REAL_00079,React,Framework/Library,React,TRUE
+REAL_00080,Kubernetes,Cloud/DevOps,Kubernetes,TRUE
+REAL_00080,Linux,Tool/Methodology,Linux,TRUE
+REAL_00080,Prometheus,Tool/Methodology,Prometheus,TRUE
+REAL_00080,Terraform,Cloud/DevOps,Ansible,TRUE

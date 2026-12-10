@@ -18,17 +18,17 @@ Phase 1 establishes `data/techscape.db` (SQLite + WAL mode, SQLAlchemy 2.0) as t
 
 | Area | Existing Implementation (Verified) | Identified Gap / Issue |
 | :--- | :--- | :--- |
-| **Database** | [python/db/models.py](file:///d:/projects/TechScape/python/db/models.py) defines `Job`, `Skill`, `JobSkill`, `MacroIndicator`, `PipelineRun`. [python/db/session.py](file:///d:/projects/TechScape/python/db/session.py) enables `PRAGMA foreign_keys = ON`. [python/db/seed.py](file:///d:/projects/TechScape/python/db/seed.py) seeds `data/techscape.db` from `data/real_sample/*.csv` and `macro_labour_indicators.csv`. | Database is standalone; neither `live_updater.py`, R scripts, nor dashboards read/write it. No WAL mode or `busy_timeout`. No migration tool (e.g., Alembic). |
-| **Live Ingestion** | [python/live_updater.py](file:///d:/projects/TechScape/python/live_updater.py) scrapes TopJobs/ITPro (or fixtures), parses via [python/preprocessing/live_parser.py](file:///d:/projects/TechScape/python/preprocessing/live_parser.py), deduplicates in-memory, and writes `data/live_feed/*.csv` + `dashboard/data.js`. | Bypasses `python/ingestion/` (`RawJobIngestionSchema`, `QuarantineEngine`, `ManifestEngine`, `DeduplicationEngine`). Discards raw HTML/description text. |
+| **Database** | [python/db/models.py](python/db/models.py) defines `Job`, `Skill`, `JobSkill`, `MacroIndicator`, `PipelineRun`. [python/db/session.py](python/db/session.py) enables `PRAGMA foreign_keys = ON`. [python/db/seed.py](python/db/seed.py) seeds `data/techscape.db` from `data/real_sample/*.csv` and `macro_labour_indicators.csv`. | Database is standalone; neither `live_updater.py`, R scripts, nor dashboards read/write it. No WAL mode or `busy_timeout`. No migration tool (e.g., Alembic). |
+| **Live Ingestion** | [python/live_updater.py](python/live_updater.py) scrapes TopJobs/ITPro (or fixtures), parses via [python/preprocessing/live_parser.py](python/preprocessing/live_parser.py), deduplicates in-memory, and writes `data/live_feed/*.csv` + `dashboard/data.js`. | Bypasses `python/ingestion/` (`RawJobIngestionSchema`, `QuarantineEngine`, `ManifestEngine`, `DeduplicationEngine`). Discards raw HTML/description text. |
 | **Ingestion Package** | `python/ingestion/` (`schemas.py`, `quarantine.py`, `manifest.py`, `deduplication.py`, `source_adapters.py`, `api_fetcher.py`) is implemented and unit-tested. | Not wired to `live_updater.py` or `data/techscape.db`. `QuarantineEngine` writes JSON to `data/quarantine/` with no DB tracking or retry lifecycle. |
-| **Provenance** | `Job.is_synthetic` is a `Boolean`. [python/audit.py](file:///d:/projects/TechScape/python/audit.py) enforces `n=80`, `is_synthetic=False`, and `http` URLs on `data/real_sample/`. | Boolean `is_synthetic` cannot distinguish `empirical_baseline`, `live_feed`, and `inferred_reference`. |
+| **Provenance** | `Job.is_synthetic` is a `Boolean`. [python/audit.py](python/audit.py) enforces `n=80`, `is_synthetic=False`, and `http` URLs on `data/real_sample/`. | Boolean `is_synthetic` cannot distinguish `empirical_baseline`, `live_feed`, and `inferred_reference`. |
 | **R Pipeline** | `R/01_import.R` – `R/13_run_complete_ecosystem.R` read CSVs and output `outputs/` + `dashboard/data.js` (via `dashboard/generate_dashboard_data.R`). | Competing overwrites of `dashboard/data.js` between `generate_dashboard_data.R` and `live_updater.py`. |
 
 ---
 
 ## 3. Existing Database Schema
 
-Verified in [python/db/models.py](file:///d:/projects/TechScape/python/db/models.py):
+Verified in [python/db/models.py](python/db/models.py):
 
 - **`jobs` (`Job`):** PK `job_id` (`String(64)`). Columns: `source`, `source_url`, `collection_date`, `source_job_id` (nullable), `date_posted`, `original_title`, `job_title`, `career_category` (indexed), `seniority_level` (indexed), `company` (indexed), `location`, `work_mode` (indexed), `employment_type`, `original_experience` (nullable), `experience_min` (Float, nullable), `experience_max` (Float, nullable), `original_salary` (nullable), `salary_min` (Float, nullable), `salary_max` (Float, nullable), `currency` (nullable), `is_synthetic` (Boolean, default `False`), `created_at` (DateTime). Compound indexes: `ix_jobs_category_work_mode`, `ix_jobs_category_seniority`.
 - **`skills` (`Skill`):** PK `skill_id` (`Integer`, auto). Columns: `skill_name` (`String(100)`, `UNIQUE`, indexed), `skill_category` (`String(100)`, indexed).
@@ -199,7 +199,7 @@ sequenceDiagram
 
 ## 12. SQLite Reliability Configuration
 
-Update `configure_sqlite_pragmas()` in [python/db/session.py](file:///d:/projects/TechScape/python/db/session.py):
+Update `configure_sqlite_pragmas()` in [python/db/session.py](python/db/session.py):
 - `PRAGMA foreign_keys = ON;` (already present)
 - `PRAGMA journal_mode = WAL;` (allows concurrent reads during writes)
 - `PRAGMA busy_timeout = 5000;` (waits up to 5s on write locks)

@@ -144,7 +144,7 @@ class JobSkill(Base):
         index=True,
         nullable=False
     )
-    skill_raw: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    skill_raw: Mapped[str] = mapped_column(String(100), default="", nullable=False)
     is_required: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Relationships
@@ -152,7 +152,7 @@ class JobSkill(Base):
     skill: Mapped["Skill"] = relationship(back_populates="job_associations")
 
     __table_args__ = (
-        UniqueConstraint("job_id", "skill_id", name="uq_job_skill"),
+        UniqueConstraint("job_id", "skill_id", "skill_raw", name="uq_job_skill"),
     )
 
     def __repr__(self) -> str:

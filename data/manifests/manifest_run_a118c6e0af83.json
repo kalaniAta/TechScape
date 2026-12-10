@@ -1,0 +1,16 @@
+{
+  "run_id": "run_a118c6e0af83",
+  "source_name": "TopJobs",
+  "input_file": "in_memory_batch",
+  "records_read": 2,
+  "records_accepted": 1,
+  "records_quarantined": 1,
+  "records_deduplicated": 0,
+  "duration_seconds": 0.053,
+  "manifest_version": "1.0",
+  "timestamp_utc": "2026-12-10T08:15:27.773383+00:00",
+  "input_sha256": "IN_MEMORY_PAYLOAD",
+  "quarantine_file": "D:\\projects\\TechScape\\data\\quarantine\\quarantine_run_a118c6e0af83.json",
+  "output_file": "sqlite:///C:\\Users\\user\\AppData\\Local\\Temp\\pytest-of-Kalani\\pytest-20\\test_unified_pipeline_quaranti0\\phase1_test.db",
+  "status": "COMPLETED_WITH_QUARANTINE"
+}

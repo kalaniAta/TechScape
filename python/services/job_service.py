@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from python.db.models import Job, JobSkill, JobVersion, Skill
+from python.db.models import AIExtraction, Job, JobSkill, JobVersion, Skill
 
 
 def list_jobs(
@@ -136,4 +136,32 @@ def get_job_versions(session: Session, job_id: str) -> List[Dict[str, Any]]:
             "captured_at": v.captured_at.isoformat() if v.captured_at else None,
         }
         for v in rows
+    ]
+
+
+def get_job_extractions(session: Session, job_id: str) -> List[Dict[str, Any]]:
+    """Returns AI/deterministic extraction audit records for a job_id."""
+    rows = (
+        session.execute(
+            select(AIExtraction)
+            .where(AIExtraction.job_id == job_id)
+            .order_by(AIExtraction.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    return [
+        {
+            "extraction_id": e.extraction_id,
+            "job_id": e.job_id,
+            "version_number": e.version_number,
+            "extraction_method": e.extraction_method,
+            "model_version": e.model_version,
+            "confidence_score": e.confidence_score,
+            "raw_evidence_span": e.raw_evidence_span,
+            "review_status": e.review_status,
+            "extracted_payload_json": e.extracted_payload_json,
+            "created_at": e.created_at.isoformat() if e.created_at else None,
+        }
+        for e in rows
     ]

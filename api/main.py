@@ -14,7 +14,12 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from api.deps import get_db
-from python.services.job_service import get_job_detail, get_job_versions, list_jobs
+from python.services.job_service import (
+    get_job_detail,
+    get_job_extractions,
+    get_job_versions,
+    list_jobs,
+)
 from python.services.macro_service import list_macro_indicators
 from python.services.pipeline_service import list_pipeline_runs, list_quarantined_records
 from python.services.skill_service import get_top_skills
@@ -84,6 +89,11 @@ def api_get_job_versions(job_id: str, db: Session = Depends(get_db)):
     if not versions:
         raise HTTPException(status_code=404, detail=f"No versions found for job '{job_id}'")
     return {"job_id": job_id, "versions": versions}
+
+
+@app.get("/api/jobs/{job_id}/extractions")
+def api_get_job_extractions(job_id: str, db: Session = Depends(get_db)):
+    return {"job_id": job_id, "extractions": get_job_extractions(db, job_id)}
 
 
 @app.get("/api/skills/top")

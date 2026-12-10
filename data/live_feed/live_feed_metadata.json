@@ -1,10 +1,10 @@
 {
-  "retrieved_at": "2026-09-29 14:23:55",
-  "total_retrieved": 23,
-  "skills_extracted": 3,
+  "retrieved_at": "2026-09-29 23:38:10",
+  "total_retrieved": 25,
+  "skills_extracted": 0,
   "source_counts": {
     "TopJobs_LK": 18,
-    "ITPro_LK": 5
+    "ITPro_LK": 7
   },
   "sources_attempted": [
     "topjobs",

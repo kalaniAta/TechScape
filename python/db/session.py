@@ -19,9 +19,12 @@ DEFAULT_DB_PATH = os.path.abspath(
 
 
 def configure_sqlite_pragmas(dbapi_connection, connection_record):
-    """Enforces SQLite foreign key constraints on every new connection."""
+    """Enforces SQLite foreign key constraints, WAL mode, and busy timeout."""
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys = ON;")
+    cursor.execute("PRAGMA journal_mode = WAL;")
+    cursor.execute("PRAGMA busy_timeout = 5000;")
+    cursor.execute("PRAGMA synchronous = NORMAL;")
     cursor.close()
 
 
@@ -66,6 +69,38 @@ def get_session(engine: Optional[Engine] = None) -> Generator[Session, None, Non
 
 
 def init_db(engine: Optional[Engine] = None) -> None:
-    """Creates all database tables defined in the metadata."""
+    """Creates all database tables and applies idempotent Phase 1 column migrations."""
     eng = engine or get_engine()
     Base.metadata.create_all(bind=eng)
+    _ensure_phase1_columns(eng)
+
+
+def _ensure_phase1_columns(engine: Engine) -> None:
+    """Safely adds Phase 1 columns to pre-existing SQLite tables if missing."""
+    migrations = {
+        "jobs": [
+            ("dataset_tier", "VARCHAR(32) NOT NULL DEFAULT 'empirical_baseline'"),
+            ("canonical_fingerprint", "VARCHAR(64)"),
+            ("content_hash", "VARCHAR(64)"),
+            ("current_version", "INTEGER NOT NULL DEFAULT 1"),
+            ("listing_status", "VARCHAR(32) NOT NULL DEFAULT 'active'"),
+            ("first_seen_at", "DATETIME"),
+            ("last_seen_at", "DATETIME"),
+            ("last_run_id", "VARCHAR(64)"),
+        ],
+        "pipeline_runs": [
+            ("dataset_tier", "VARCHAR(32) NOT NULL DEFAULT 'live_feed'"),
+            ("input_sha256", "VARCHAR(64)"),
+        ],
+    }
+    with engine.begin() as conn:
+        for table_name, cols in migrations.items():
+            existing_cols = {
+                row[1]
+                for row in conn.exec_driver_sql(f"PRAGMA table_info({table_name});").fetchall()
+            }
+            for col_name, col_def in cols:
+                if col_name not in existing_cols:
+                    conn.exec_driver_sql(
+                        f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def};"
+                    )

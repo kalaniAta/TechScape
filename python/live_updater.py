@@ -24,6 +24,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from python.ingestion.pipeline import UnifiedIngestionPipeline
 from python.preprocessing.live_parser import is_strictly_it_job, parse_and_normalize_record
 from python.scrapers.itpro_scraper import ITProScraper
 from python.scrapers.topjobs_scraper import TopJobsScraper
@@ -294,6 +295,34 @@ def run_live_update(
     print(f"\n[SAVE] Saved {len(parsed_jobs)} live job records to `{jobs_csv_path}`")
     print(f"[SAVE] Saved {len(parsed_skills)} skill mappings to `{skills_csv_path}`")
     print(f"[SAVE] Saved metadata to `{meta_json_path}`")
+
+    # 4b. Persist to SQLite via UnifiedIngestionPipeline (non-blocking if DB locked)
+    skills_by_job: Dict[str, List[Dict[str, Any]]] = {}
+    for sk in parsed_skills:
+        jid = str(sk.get("job_id", ""))
+        skills_by_job.setdefault(jid, []).append(sk)
+
+    db_records = []
+    for j in parsed_jobs:
+        rec = dict(j)
+        rec["skills"] = skills_by_job.get(str(j.get("job_id", "")), [])
+        db_records.append(rec)
+
+    pipeline = UnifiedIngestionPipeline(
+        source_name=",".join(sources),
+        dataset_tier="live_feed",
+    )
+    db_res = pipeline.run(db_records)
+    metadata["db_run_id"] = db_res.run_id
+    metadata["db_inserted"] = db_res.records_inserted
+    metadata["db_updated"] = db_res.records_updated
+    metadata["db_deduplicated"] = db_res.records_deduplicated
+    metadata["db_quarantined"] = db_res.records_quarantined
+    print(
+        f"[DB] UnifiedIngestionPipeline run={db_res.run_id}: "
+        f"inserted={db_res.records_inserted}, updated={db_res.records_updated}, "
+        f"dedup={db_res.records_deduplicated}, quarantined={db_res.records_quarantined}"
+    )
 
     # 5. Read baseline dataset (never modified) and macro data
     baseline_jobs = read_csv_as_dicts(BASELINE_JOBS_CSV)

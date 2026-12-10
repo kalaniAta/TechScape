@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from python.db.export_snapshot import export_tier_snapshot
-from python.db.models import Job, JobRawContent, JobVersion, PipelineRun, QuarantinedRecordModel
+from python.db.models import JobRawContent, JobVersion, PipelineRun, QuarantinedRecordModel
 from python.db.repository import upsert_job_with_versioning
 from python.db.session import get_engine, get_session, init_db
 from python.ingestion.pipeline import UnifiedIngestionPipeline

@@ -131,7 +131,7 @@ class UnifiedIngestionPipeline:
             persist_quarantined_records(session, run_id, quarantine.records)
 
             duration = round(time.time() - start_time, 3)
-            manifest = manifest_engine.create_and_save_manifest(
+            manifest_engine.create_and_save_manifest(
                 run_id=run_id,
                 source_name=self.source_name,
                 input_file="in_memory_batch",

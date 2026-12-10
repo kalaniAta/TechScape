@@ -79,6 +79,14 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <span>Raw Postings & Provenance</span>
         </button>
+        <button class="nav-item" data-tab="intelligence">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"></path><path d="M18 20V4"></path><path d="M6 20v-4"></path></svg>
+          <span>Market Intelligence</span>
+        </button>
+        <button class="nav-item" data-tab="agent">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>AI Research Agent</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
@@ -491,6 +499,54 @@
               </table>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB 9: MARKET INTELLIGENCE (PHASE 5) -->
+      <section id="tab-intelligence" class="tab-panel">
+        <div class="panel-header">
+          <h2>Labour Market Intelligence (Phase 5)</h2>
+          <p class="panel-subtitle">Skill co-occurrence, emerging technology shifts, and role/experience trends from SQLite</p>
+        </div>
+        <div id="intel-status-banner" style="margin-bottom: 16px; color: var(--text-dim); font-size: 0.9rem;">
+          Loading intelligence metrics...
+        </div>
+        <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+          <div class="chart-card">
+            <h3>Top Co-Occurring Skill Pairs</h3>
+            <div id="intel-cooccurrence-list" style="overflow-x: auto;"></div>
+          </div>
+          <div class="chart-card">
+            <h3>Emerging vs. Baseline Technologies</h3>
+            <div id="intel-emerging-list" style="overflow-x: auto;"></div>
+          </div>
+          <div class="chart-card" style="grid-column: 1 / -1;">
+            <h3>Role & Experience Trends by Career Track</h3>
+            <div id="intel-roles-list" style="overflow-x: auto;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 10: AI RESEARCH AGENT (PHASE 6) -->
+      <section id="tab-agent" class="tab-panel">
+        <div class="panel-header">
+          <h2>TechScape AI Research Agent (LangGraph)</h2>
+          <p class="panel-subtitle">Ask natural-language questions backed by controlled SQLite analytical tools and citations</p>
+        </div>
+        <div class="chart-card" style="margin-bottom: 16px;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input id="agent-query-input" type="text" placeholder="e.g. What are the top skills and co-occurring stacks in Software Engineering?" style="flex:1;min-width:260px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(15,23,42,0.6);color:inherit;" />
+            <select id="agent-tier-select" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(15,23,42,0.6);color:inherit;">
+              <option value="empirical_baseline">Empirical Baseline (n=80)</option>
+              <option value="live_feed">Live Feed</option>
+            </select>
+            <button id="agent-submit-btn" class="modal-action-btn btn-linkedin" style="cursor:pointer;">Ask Agent</button>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>Evidence-Supported Report</h3>
+          <pre id="agent-report-output" style="white-space:pre-wrap;font-family:inherit;line-height:1.55;margin-top:8px;">Enter a research question above and click "Ask Agent".</pre>
+          <div id="agent-citations-output" style="margin-top:12px;font-size:0.85rem;color:var(--text-dim);"></div>
         </div>
       </section>
     </main>

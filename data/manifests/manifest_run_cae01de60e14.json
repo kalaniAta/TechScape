@@ -1,0 +1,16 @@
+{
+  "run_id": "run_cae01de60e14",
+  "source_name": "topjobs,itpro",
+  "input_file": "in_memory_batch",
+  "records_read": 4,
+  "records_accepted": 0,
+  "records_quarantined": 3,
+  "records_deduplicated": 1,
+  "duration_seconds": 0.013,
+  "manifest_version": "1.0",
+  "timestamp_utc": "2026-12-10T09:21:16.998785+00:00",
+  "input_sha256": "IN_MEMORY_PAYLOAD",
+  "quarantine_file": "D:\\projects\\TechScape\\data\\quarantine\\quarantine_run_cae01de60e14.json",
+  "output_file": "sqlite:///D:\\projects\\TechScape\\data\\techscape.db",
+  "status": "COMPLETED_WITH_QUARANTINE"
+}

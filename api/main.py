@@ -11,9 +11,17 @@ from typing import Optional
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from api.deps import get_db
+from python.ai.research_agent import run_research_query
+from python.services.intelligence_service import (
+    get_emerging_technologies,
+    get_role_and_experience_trends,
+    get_skill_cooccurrence,
+    get_time_demand_trends,
+)
 from python.services.job_service import (
     get_job_detail,
     get_job_extractions,
@@ -140,6 +148,73 @@ def api_pipeline_quarantine(
     db: Session = Depends(get_db),
 ):
     return {"items": list_quarantined_records(db, status=status, limit=limit)}
+
+
+@app.get("/api/intelligence/cooccurrence")
+def api_intelligence_cooccurrence(
+    dataset_tier: str = Query(default="empirical_baseline"),
+    career_category: Optional[str] = Query(default=None),
+    min_pair_count: int = Query(default=2, ge=1),
+    limit: int = Query(default=25, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    return get_skill_cooccurrence(
+        db,
+        dataset_tier=dataset_tier,
+        career_category=career_category,
+        min_pair_count=min_pair_count,
+        limit=limit,
+    )
+
+
+@app.get("/api/intelligence/trends")
+def api_intelligence_trends(
+    dataset_tier: str = Query(default="empirical_baseline"),
+    granularity: str = Query(default="month", pattern="^(month|day)$"),
+    db: Session = Depends(get_db),
+):
+    return get_time_demand_trends(db, dataset_tier=dataset_tier, granularity=granularity)
+
+
+@app.get("/api/intelligence/emerging")
+def api_intelligence_emerging(
+    baseline_tier: str = Query(default="empirical_baseline"),
+    comparison_tier: str = Query(default="live_feed"),
+    min_mentions: int = Query(default=2, ge=1),
+    limit: int = Query(default=15, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    return get_emerging_technologies(
+        db,
+        baseline_tier=baseline_tier,
+        comparison_tier=comparison_tier,
+        min_mentions=min_mentions,
+        limit=limit,
+    )
+
+
+@app.get("/api/intelligence/roles")
+def api_intelligence_roles(
+    dataset_tier: str = Query(default="empirical_baseline"),
+    db: Session = Depends(get_db),
+):
+    return get_role_and_experience_trends(db, dataset_tier=dataset_tier)
+
+
+class AgentQueryRequest(BaseModel):
+    query: str = Field(..., min_length=3, max_length=1000)
+    dataset_tier: str = Field(default="empirical_baseline")
+    save_report: bool = Field(default=False)
+
+
+@app.post("/api/agent/query")
+def api_agent_query(payload: AgentQueryRequest, db: Session = Depends(get_db)):
+    return run_research_query(
+        db,
+        query=payload.query,
+        dataset_tier=payload.dataset_tier,
+        save_report=payload.save_report,
+    )
 
 
 if os.path.isdir(DASHBOARD_DIR):

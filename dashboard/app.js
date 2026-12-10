@@ -953,4 +953,96 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Initial Boot
   switchDatasetMode('baseline');
+  loadPhase5Intelligence();
+  initPhase6ResearchAgent();
+
+  async function loadPhase5Intelligence() {
+    const banner = document.getElementById('intel-status-banner');
+    const coEl = document.getElementById('intel-cooccurrence-list');
+    const emEl = document.getElementById('intel-emerging-list');
+    const roEl = document.getElementById('intel-roles-list');
+    if (!banner || !coEl || !emEl || !roEl) return;
+
+    if (window.location.protocol === 'file:') {
+      banner.textContent = 'Start FastAPI (uvicorn api.main:app) to view live SQLite Market Intelligence.';
+      return;
+    }
+    try {
+      const [coRes, emRes, roRes] = await Promise.all([
+        fetch('/api/intelligence/cooccurrence?dataset_tier=empirical_baseline&limit=10'),
+        fetch('/api/intelligence/emerging?limit=10'),
+        fetch('/api/intelligence/roles?dataset_tier=empirical_baseline'),
+      ]);
+      if (!coRes.ok || !emRes.ok || !roRes.ok) {
+        banner.textContent = 'Market Intelligence API unavailable.';
+        return;
+      }
+      const [coData, emData, roData] = await Promise.all([coRes.json(), emRes.json(), roRes.json()]);
+      banner.textContent = emData.sample_size_warning || 'Connected to SQLite Market Intelligence API.';
+
+      coEl.innerHTML = (coData.pairs || []).map(p =>
+        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+          <span>${p.skill_a} + ${p.skill_b}</span>
+          <span class="font-mono">${p.pair_count} jobs (J=${p.jaccard_similarity})</span>
+        </div>`
+      ).join('') || '<div>No co-occurrence pairs found.</div>';
+
+      emEl.innerHTML = (emData.items || []).map(e =>
+        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+          <span>${e.skill_name} <small style="opacity:0.7;">(${e.status})</small></span>
+          <span class="font-mono">${e.delta_pct >= 0 ? '+' : ''}${e.delta_pct}%</span>
+        </div>`
+      ).join('') || '<div>No comparison data available.</div>';
+
+      roEl.innerHTML = (roData.roles || []).map(r =>
+        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+          <span><strong>${r.career_category}</strong> (${r.total_postings} postings)</span>
+          <span class="font-mono">Avg Exp: ${r.avg_experience_min ?? 'N/A'} yrs | Median LKR: ${r.median_lkr_salary ?? 'N/A'}</span>
+        </div>`
+      ).join('') || '<div>No role trends found.</div>';
+    } catch (_err) {
+      banner.textContent = 'Start FastAPI (uvicorn api.main:app) to view live SQLite Market Intelligence.';
+    }
+  }
+
+  function initPhase6ResearchAgent() {
+    const inputEl = document.getElementById('agent-query-input');
+    const tierEl = document.getElementById('agent-tier-select');
+    const btnEl = document.getElementById('agent-submit-btn');
+    const outEl = document.getElementById('agent-report-output');
+    const citEl = document.getElementById('agent-citations-output');
+    if (!inputEl || !tierEl || !btnEl || !outEl || !citEl) return;
+
+    btnEl.addEventListener('click', async () => {
+      const q = inputEl.value.trim();
+      if (q.length < 3) {
+        outEl.textContent = 'Please enter a question (at least 3 characters).';
+        return;
+      }
+      if (window.location.protocol === 'file:') {
+        outEl.textContent = 'Start FastAPI (uvicorn api.main:app) to use the AI Research Agent.';
+        return;
+      }
+      outEl.textContent = 'Running LangGraph research tools...';
+      citEl.textContent = '';
+      try {
+        const res = await fetch('/api/agent/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q, dataset_tier: tierEl.value }),
+        });
+        if (!res.ok) {
+          outEl.textContent = `Agent request failed (HTTP ${res.status}).`;
+          return;
+        }
+        const data = await res.json();
+        outEl.textContent = data.answer_markdown || 'No report generated.';
+        const tools = (data.tools_called || []).join(', ');
+        const cits = (data.citations || []).map(c => `${c.dataset_tier} (n=${c.sample_size})`).join(' | ');
+        citEl.textContent = `Mode: ${data.mode} | Tools: ${tools} | Citations: ${cits}`;
+      } catch (_err) {
+        outEl.textContent = 'Could not reach /api/agent/query. Ensure FastAPI is running.';
+      }
+    });
+  }
 });

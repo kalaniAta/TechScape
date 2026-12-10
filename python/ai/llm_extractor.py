@@ -7,7 +7,6 @@ Pydantic validation, confidence scores, evidence spans, and DB audit logging.
 
 import abc
 import json
-import os
 import urllib.request
 import uuid
 from typing import List, Optional
@@ -16,6 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from python.ai.normalizers import normalize_job_title, normalize_skill_name
+from python.config import get_llm_settings
 from python.db.models import AIExtraction
 from python.ingestion.schemas import (
     VALID_CAREER_CATEGORIES,
@@ -118,12 +118,13 @@ class OpenAICompatibleLLMClient(BaseLLMClient):
     def __init__(
         self,
         api_key: Optional[str] = None,
-        endpoint: str = "https://api.openai.com/v1/chat/completions",
-        model_version: str = "gpt-4o-mini",
+        endpoint: Optional[str] = None,
+        model_version: Optional[str] = None,
     ):
-        self.api_key = api_key or os.environ.get("TECHSCAPE_LLM_API_KEY", "")
-        self.endpoint = endpoint
-        self.model_version = model_version
+        settings = get_llm_settings()
+        self.api_key = api_key or settings.api_key
+        self.endpoint = endpoint or settings.endpoint
+        self.model_version = model_version or settings.model
         self.extraction_method = "llm"
 
     def extract(self, raw_title: str, description_text: str) -> ExtractedJobPayload:
@@ -159,9 +160,13 @@ class OpenAICompatibleLLMClient(BaseLLMClient):
 
 def get_default_llm_client() -> BaseLLMClient:
     """Returns configured LLM client, defaulting to offline-safe MockLLMClient."""
-    provider = os.environ.get("TECHSCAPE_LLM_PROVIDER", "").strip().lower()
-    if provider == "openai" and os.environ.get("TECHSCAPE_LLM_API_KEY"):
-        return OpenAICompatibleLLMClient()
+    settings = get_llm_settings()
+    if settings.is_live_enabled:
+        return OpenAICompatibleLLMClient(
+            api_key=settings.api_key,
+            endpoint=settings.endpoint,
+            model_version=settings.model,
+        )
     return MockLLMClient()
 
 

@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from api.deps import get_db
 from python.ai.evaluator import evaluate_against_empirical_baseline
 from python.ai.research_agent import run_research_query
+from python.config import load_env_file
 from python.db.session import init_db
 from python.services.intelligence_service import (
     get_emerging_technologies,
@@ -46,6 +47,7 @@ DASHBOARD_DIR = os.path.join(PROJECT_ROOT, "dashboard")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    load_env_file()
     init_db()
     yield
 
@@ -219,7 +221,7 @@ def api_intelligence_roles(
 
 class AgentQueryRequest(BaseModel):
     query: str = Field(..., min_length=3, max_length=1000)
-    dataset_tier: str = Field(default="empirical_baseline")
+    dataset_tier: str = Field(default="all")
     save_report: bool = Field(default=False)
 
 

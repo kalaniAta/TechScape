@@ -8,6 +8,12 @@ from sqlalchemy.orm import Session
 from python.db.models import AIExtraction, Job, JobSkill, JobVersion, Skill
 
 
+def _tier_filter(dataset_tier: str):
+    if dataset_tier in ("all", "combined"):
+        return Job.dataset_tier.in_(["empirical_baseline", "live_feed"])
+    return Job.dataset_tier == dataset_tier
+
+
 def list_jobs(
     session: Session,
     dataset_tier: str = "empirical_baseline",
@@ -19,7 +25,7 @@ def list_jobs(
     offset: int = 0,
 ) -> Tuple[int, List[Dict[str, Any]]]:
     """Returns (total_count, list_of_job_dicts) filtered by dataset_tier and facets."""
-    stmt = select(Job).where(Job.dataset_tier == dataset_tier)
+    stmt = select(Job).where(_tier_filter(dataset_tier))
     if career_category:
         stmt = stmt.where(Job.career_category == career_category)
     if seniority_level:

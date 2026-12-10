@@ -115,7 +115,12 @@ def _plan_tools_node(state: ResearchState) -> Dict[str, Any]:
     if any(k in q_low for k in ("macro", "unemployment", "export", "cbsl", "dcs", "economy")):
         planned.append({"name": "query_macro_indicators", "args": {}})
 
-    if not planned and cat is None:
+    is_broad_market = any(
+        k in q_low
+        for k in ("labour", "labor", "market", "sri lanka", "industry", "overview", "summary", "state", "it ")
+    )
+
+    if not planned and cat is None and not is_broad_market:
         return {"planned_tools": []}
 
     if not planned:
@@ -125,6 +130,7 @@ def _plan_tools_node(state: ResearchState) -> Dict[str, Any]:
                 "args": {"dataset_tier": tier, "career_category": cat, "limit": 10},
             },
             {"name": "query_role_trends", "args": {"dataset_tier": tier}},
+            {"name": "query_macro_indicators", "args": {}},
         ]
 
     # Always include a lightweight job count check for sample-size citation
@@ -214,15 +220,30 @@ def _try_llm_synthesis(state: ResearchState) -> Optional[str]:
     settings = get_llm_settings()
     if not settings.is_live_enabled:
         return None
+    prompt = (
+        "You are TechScape AI, an empirical Sri Lankan IT labour market analyst. "
+        "Write a concise, evidence-supported Markdown answer to the user's question using ONLY "
+        "the JSON tool outputs below. Never invent numbers.\n\n"
+        f"Question: {state['query']}\n"
+        f"Dataset Tier: {state['dataset_tier']}\n"
+        f"Tool Results: {json.dumps(state['tool_results'], default=str)[:4000]}"
+    )
     try:
-        prompt = (
-            "You are TechScape AI, an empirical Sri Lankan IT labour market analyst. "
-            "Write a concise, evidence-supported Markdown answer to the user's question using ONLY "
-            "the JSON tool outputs below. Never invent numbers.\n\n"
-            f"Question: {state['query']}\n"
-            f"Dataset Tier: {state['dataset_tier']}\n"
-            f"Tool Results: {json.dumps(state['tool_results'], default=str)[:4000]}"
-        )
+        if settings.provider == "gemini":
+            url = f"{settings.endpoint.rstrip('/')}/{settings.model}:generateContent?key={settings.api_key}"
+            body = json.dumps(
+                {
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.1},
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                url, data=body, headers={"Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+
         body = json.dumps(
             {
                 "model": settings.model,
@@ -230,15 +251,15 @@ def _try_llm_synthesis(state: ResearchState) -> Optional[str]:
                 "temperature": 0.1,
             }
         ).encode("utf-8")
-        req = urllib.request.Request(
-            settings.endpoint,
-            data=body,
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {settings.api_key}"},
-        )
+        headers = {"Content-Type": "application/json"}
+        if settings.api_key:
+            headers["Authorization"] = f"Bearer {settings.api_key}"
+        req = urllib.request.Request(settings.endpoint, data=body, headers=headers)
         with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         return data["choices"][0]["message"]["content"]
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN] LLM synthesis failed ({settings.provider}), falling back to deterministic: {exc}")
         return None
 
 
@@ -288,7 +309,7 @@ def build_research_graph(session: Session):
 def run_research_query(
     session: Session,
     query: str,
-    dataset_tier: str = "empirical_baseline",
+    dataset_tier: str = "all",
     save_report: bool = False,
 ) -> Dict[str, Any]:
     """Executes the LangGraph research agent and optionally saves a Markdown report."""

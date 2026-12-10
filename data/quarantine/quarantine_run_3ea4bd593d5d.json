@@ -1,0 +1,263 @@
+{
+  "run_id": "run_3ea4bd593d5d",
+  "source_name": "topjobs,itpro",
+  "quarantine_count": 3,
+  "generated_at": "2026-12-10T17:45:36.595861+00:00",
+  "records": [
+    {
+      "quarantine_id": "QL-run_3ea4bd593d5d-0001",
+      "run_id": "run_3ea4bd593d5d",
+      "source_name": "topjobs,itpro",
+      "record_index": 0,
+      "raw_payload": {
+        "job_id": "LIVE_00001",
+        "source": "TopJobs_LK",
+        "source_url": "https://www.topjobs.lk/employer/JobAdvertismentServlet?ac=0000000030&jc=0001541300&ec=0000000300&pg=applicant/vacancybyfunctionalarea.jsp",
+        "collection_date": "2026-08-28",
+        "source_job_id": "TJ-0001541300",
+        "date_posted": "2026-08-28",
+        "original_title": "Senior Software Engineer (Java / Microservices)",
+        "job_title": "Senior Software Engineer (Java / Microservices)",
+        "career_category": "Software Engineering",
+        "seniority_level": "Senior",
+        "company": "Sysco LABS Sri Lanka",
+        "location": "Colombo, Sri Lanka",
+        "work_mode": "Hybrid",
+        "employment_type": "Full-time",
+        "original_experience": "Not Stated",
+        "experience_min": "",
+        "experience_max": "",
+        "original_salary": "Negotiable",
+        "salary_min": "",
+        "salary_max": "",
+        "currency": "",
+        "is_synthetic": false,
+        "posting_year": 2026,
+        "posting_month": 8,
+        "posting_quarter": "Q3",
+        "posting_year_quarter": "2026-Q3",
+        "posting_year_month": "2026-08",
+        "is_entry_level": false,
+        "salary_disclosed": false,
+        "salary_midpoint": "",
+        "skill_count": 2,
+        "skill_names_concat": "Java; Microservices",
+        "retrieved_at": "2026-12-10T17:45:36.537317+00:00",
+        "skills": [
+          {
+            "skill_id": "LIVE_00001_SKILL_01",
+            "job_id": "LIVE_00001",
+            "skill_name": "Java",
+            "skill_category": "Programming Languages",
+            "is_standardized": true
+          },
+          {
+            "skill_id": "LIVE_00001_SKILL_02",
+            "job_id": "LIVE_00001",
+            "skill_name": "Microservices",
+            "skill_category": "Design & Management",
+            "is_standardized": true
+          }
+        ]
+      },
+      "errors": [
+        {
+          "field": "experience_min",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "experience_max",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "salary_min",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "salary_max",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "currency",
+          "error_type": "value_error",
+          "message": "Value error, Unsupported currency: ''. Supported: ['LKR', 'USD']"
+        }
+      ],
+      "timestamp_utc": "2026-12-10T17:45:36.594210+00:00"
+    },
+    {
+      "quarantine_id": "QL-run_3ea4bd593d5d-0002",
+      "run_id": "run_3ea4bd593d5d",
+      "source_name": "topjobs,itpro",
+      "record_index": 1,
+      "raw_payload": {
+        "job_id": "LIVE_00002",
+        "source": "TopJobs_LK",
+        "source_url": "https://www.topjobs.lk/employer/JobAdvertismentServlet?ac=0000000030&jc=0001541301&ec=0000000301&pg=applicant/vacancybyfunctionalarea.jsp",
+        "collection_date": "2026-08-27",
+        "source_job_id": "TJ-0001541301",
+        "date_posted": "2026-08-27",
+        "original_title": "QA Automation Engineer (Selenium / Python)",
+        "job_title": "QA Automation Engineer (Selenium / Python)",
+        "career_category": "QA & Test Automation",
+        "seniority_level": "Mid",
+        "company": "99x",
+        "location": "Colombo, Sri Lanka",
+        "work_mode": "Hybrid",
+        "employment_type": "Full-time",
+        "original_experience": "Not Stated",
+        "experience_min": "",
+        "experience_max": "",
+        "original_salary": "Negotiable",
+        "salary_min": "",
+        "salary_max": "",
+        "currency": "",
+        "is_synthetic": false,
+        "posting_year": 2026,
+        "posting_month": 8,
+        "posting_quarter": "Q3",
+        "posting_year_quarter": "2026-Q3",
+        "posting_year_month": "2026-08",
+        "is_entry_level": false,
+        "salary_disclosed": false,
+        "salary_midpoint": "",
+        "skill_count": 2,
+        "skill_names_concat": "Python; Selenium",
+        "retrieved_at": "2026-12-10T17:45:36.537458+00:00",
+        "skills": [
+          {
+            "skill_id": "LIVE_00002_SKILL_01",
+            "job_id": "LIVE_00002",
+            "skill_name": "Python",
+            "skill_category": "Programming Languages",
+            "is_standardized": true
+          },
+          {
+            "skill_id": "LIVE_00002_SKILL_02",
+            "job_id": "LIVE_00002",
+            "skill_name": "Selenium",
+            "skill_category": "QA & Testing",
+            "is_standardized": true
+          }
+        ]
+      },
+      "errors": [
+        {
+          "field": "experience_min",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "experience_max",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "salary_min",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "salary_max",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "currency",
+          "error_type": "value_error",
+          "message": "Value error, Unsupported currency: ''. Supported: ['LKR', 'USD']"
+        }
+      ],
+      "timestamp_utc": "2026-12-10T17:45:36.594266+00:00"
+    },
+    {
+      "quarantine_id": "QL-run_3ea4bd593d5d-0003",
+      "run_id": "run_3ea4bd593d5d",
+      "source_name": "topjobs,itpro",
+      "record_index": 2,
+      "raw_payload": {
+        "job_id": "LIVE_00003",
+        "source": "TopJobs_LK",
+        "source_url": "https://www.topjobs.lk/employer/JobAdvertismentServlet?ac=0000000030&jc=0001541302&ec=0000000302&pg=applicant/vacancybyfunctionalarea.jsp",
+        "collection_date": "2026-08-26",
+        "source_job_id": "TJ-0001541302",
+        "date_posted": "2026-08-26",
+        "original_title": "DevOps & Cloud Specialist (AWS / Terraform)",
+        "job_title": "DevOps & Cloud Specialist (AWS / Terraform)",
+        "career_category": "Cloud & DevOps",
+        "seniority_level": "Mid",
+        "company": "IFS Sri Lanka",
+        "location": "Colombo, Sri Lanka",
+        "work_mode": "Hybrid",
+        "employment_type": "Full-time",
+        "original_experience": "Not Stated",
+        "experience_min": "",
+        "experience_max": "",
+        "original_salary": "Negotiable",
+        "salary_min": "",
+        "salary_max": "",
+        "currency": "",
+        "is_synthetic": false,
+        "posting_year": 2026,
+        "posting_month": 8,
+        "posting_quarter": "Q3",
+        "posting_year_quarter": "2026-Q3",
+        "posting_year_month": "2026-08",
+        "is_entry_level": false,
+        "salary_disclosed": false,
+        "salary_midpoint": "",
+        "skill_count": 2,
+        "skill_names_concat": "AWS; Terraform",
+        "retrieved_at": "2026-12-10T17:45:36.537579+00:00",
+        "skills": [
+          {
+            "skill_id": "LIVE_00003_SKILL_01",
+            "job_id": "LIVE_00003",
+            "skill_name": "AWS",
+            "skill_category": "Cloud & DevOps",
+            "is_standardized": true
+          },
+          {
+            "skill_id": "LIVE_00003_SKILL_02",
+            "job_id": "LIVE_00003",
+            "skill_name": "Terraform",
+            "skill_category": "Cloud & DevOps",
+            "is_standardized": true
+          }
+        ]
+      },
+      "errors": [
+        {
+          "field": "experience_min",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "experience_max",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "salary_min",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "salary_max",
+          "error_type": "float_parsing",
+          "message": "Input should be a valid number, unable to parse string as a number"
+        },
+        {
+          "field": "currency",
+          "error_type": "value_error",
+          "message": "Value error, Unsupported currency: ''. Supported: ['LKR', 'USD']"
+        }
+      ],
+      "timestamp_utc": "2026-12-10T17:45:36.594303+00:00"
+    }
+  ]
+}

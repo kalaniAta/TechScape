@@ -45,15 +45,28 @@ class LLMSettings:
 
     @property
     def is_live_enabled(self) -> bool:
-        return self.provider in {"openai", "openai_compatible"} and bool(self.api_key)
+        if self.provider == "ollama":
+            return True
+        return self.provider in {"openai", "openai_compatible", "gemini"} and bool(self.api_key)
 
 
 def get_llm_settings(env_path: Optional[Path] = None) -> LLMSettings:
     """Load .env (if present) and return normalized LLM configuration."""
     load_env_file(env_path)
+    provider = os.environ.get("TECHSCAPE_LLM_PROVIDER", "mock").strip().lower() or "mock"
+    default_endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/models"
+        if provider == "gemini"
+        else ("http://localhost:11434/v1/chat/completions" if provider == "ollama" else DEFAULT_LLM_ENDPOINT)
+    )
+    default_model = (
+        "gemini-2.5-flash"
+        if provider == "gemini"
+        else ("qwen2.5:7b" if provider == "ollama" else DEFAULT_LLM_MODEL)
+    )
     return LLMSettings(
-        provider=os.environ.get("TECHSCAPE_LLM_PROVIDER", "mock").strip().lower() or "mock",
+        provider=provider,
         api_key=os.environ.get("TECHSCAPE_LLM_API_KEY", "").strip(),
-        endpoint=os.environ.get("TECHSCAPE_LLM_ENDPOINT", DEFAULT_LLM_ENDPOINT).strip() or DEFAULT_LLM_ENDPOINT,
-        model=os.environ.get("TECHSCAPE_LLM_MODEL", DEFAULT_LLM_MODEL).strip() or DEFAULT_LLM_MODEL,
+        endpoint=os.environ.get("TECHSCAPE_LLM_ENDPOINT", default_endpoint).strip() or default_endpoint,
+        model=os.environ.get("TECHSCAPE_LLM_MODEL", default_model).strip() or default_model,
     )

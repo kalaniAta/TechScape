@@ -22,6 +22,13 @@ def project_root() -> str:
     return PROJECT_ROOT
 
 
+@pytest.fixture(autouse=True)
+def _isolate_llm_env(monkeypatch):
+    """Keep pytest offline/deterministic even when a local .env has live LLM keys."""
+    monkeypatch.setenv("TECHSCAPE_LLM_PROVIDER", "mock")
+    monkeypatch.setenv("TECHSCAPE_LLM_API_KEY", "")
+
+
 @pytest.fixture(scope="session")
 def real_jobs_path(project_root) -> str:
     """Returns absolute path to verified empirical jobs dataset."""

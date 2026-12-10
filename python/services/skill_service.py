@@ -15,6 +15,11 @@ def get_top_skills(
     limit: int = 20,
 ) -> List[Dict[str, Any]]:
     """Returns top demanded skills ranked by job posting count."""
+    tier_cond = (
+        Job.dataset_tier.in_(["empirical_baseline", "live_feed"])
+        if dataset_tier in ("all", "combined")
+        else Job.dataset_tier == dataset_tier
+    )
     stmt = (
         select(
             Skill.skill_name,
@@ -23,7 +28,7 @@ def get_top_skills(
         )
         .join(JobSkill, JobSkill.skill_id == Skill.skill_id)
         .join(Job, Job.job_id == JobSkill.job_id)
-        .where(Job.dataset_tier == dataset_tier)
+        .where(tier_cond)
     )
     if career_category:
         stmt = stmt.where(Job.career_category == career_category)

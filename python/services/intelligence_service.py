@@ -15,6 +15,12 @@ from sqlalchemy.orm import Session
 from python.db.models import Job, JobSkill, JobVersion, Skill
 
 
+def _tier_cond(dataset_tier: str):
+    if dataset_tier in ("all", "combined"):
+        return Job.dataset_tier.in_(["empirical_baseline", "live_feed"])
+    return Job.dataset_tier == dataset_tier
+
+
 def get_skill_cooccurrence(
     session: Session,
     dataset_tier: str = "empirical_baseline",
@@ -27,7 +33,7 @@ def get_skill_cooccurrence(
         select(Job.job_id, Skill.skill_name)
         .join(JobSkill, JobSkill.job_id == Job.job_id)
         .join(Skill, Skill.skill_id == JobSkill.skill_id)
-        .where(Job.dataset_tier == dataset_tier)
+        .where(_tier_cond(dataset_tier))
     )
     if career_category:
         stmt = stmt.where(Job.career_category == career_category)
@@ -79,7 +85,7 @@ def get_time_demand_trends(
 ) -> Dict[str, Any]:
     """Aggregates posting volume, career mix, and JobVersion change velocity over time."""
     jobs = (
-        session.execute(select(Job).where(Job.dataset_tier == dataset_tier))
+        session.execute(select(Job).where(_tier_cond(dataset_tier)))
         .scalars()
         .all()
     )
@@ -87,7 +93,7 @@ def get_time_demand_trends(
         session.execute(
             select(JobVersion)
             .join(Job, Job.job_id == JobVersion.job_id)
-            .where(Job.dataset_tier == dataset_tier)
+            .where(_tier_cond(dataset_tier))
         )
         .scalars()
         .all()
@@ -197,7 +203,7 @@ def get_role_and_experience_trends(
 ) -> Dict[str, Any]:
     """Summarizes career tracks, seniority mix, experience_min, work mode, and LKR medians."""
     jobs = (
-        session.execute(select(Job).where(Job.dataset_tier == dataset_tier))
+        session.execute(select(Job).where(_tier_cond(dataset_tier)))
         .scalars()
         .all()
     )

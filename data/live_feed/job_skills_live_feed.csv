@@ -1,4 +1,9 @@
 skill_id,job_id,skill_name,skill_category,is_standardized
-LIVE_00022_SKILL_01,LIVE_00022,UI/UX,Design & Management,True
-LIVE_00023_SKILL_01,LIVE_00023,Node.js,Web Frameworks,True
-LIVE_00023_SKILL_02,LIVE_00023,AWS,Cloud & DevOps,True
+LIVE_00001_SKILL_01,LIVE_00001,Java,Programming Languages,True
+LIVE_00001_SKILL_02,LIVE_00001,Microservices,Design & Management,True
+LIVE_00002_SKILL_01,LIVE_00002,Python,Programming Languages,True
+LIVE_00002_SKILL_02,LIVE_00002,Selenium,QA & Testing,True
+LIVE_00003_SKILL_01,LIVE_00003,AWS,Cloud & DevOps,True
+LIVE_00003_SKILL_02,LIVE_00003,Terraform,Cloud & DevOps,True
+LIVE_00004_SKILL_01,LIVE_00004,TypeScript,Programming Languages,True
+LIVE_00004_SKILL_02,LIVE_00004,React,Web Frameworks,True

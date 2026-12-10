@@ -225,7 +225,8 @@ window.TECHSCAPE_DATA = {{
 def run_live_update(
     sources: List[str] = ["topjobs", "itpro"],
     limit_per_source: int = 40,
-    use_fixtures: bool = False
+    use_fixtures: bool = False,
+    export_dashboard: bool = True,
 ) -> Dict[str, Any]:
     """
     Main orchestration routine for source ingestion, validation, and dashboard export.
@@ -329,15 +330,18 @@ def run_live_update(
     baseline_skills = read_csv_as_dicts(BASELINE_SKILLS_CSV)
     macro_records = read_csv_as_dicts(MACRO_CSV)
 
-    # 6. Export dashboard bundle
-    export_unified_dashboard_payload(
-        baseline_jobs=baseline_jobs,
-        baseline_skills=baseline_skills,
-        live_jobs=parsed_jobs,
-        live_skills=parsed_skills,
-        live_metadata=metadata,
-        macro_records=macro_records
-    )
+    # 6. Export dashboard bundle (optional; skipped when FastAPI serves live data)
+    if export_dashboard:
+        export_unified_dashboard_payload(
+            baseline_jobs=baseline_jobs,
+            baseline_skills=baseline_skills,
+            live_jobs=parsed_jobs,
+            live_skills=parsed_skills,
+            live_metadata=metadata,
+            macro_records=macro_records
+        )
+    else:
+        print("[EXPORT] Skipped dashboard/data.js export (--no-dashboard-export).")
 
     print("\n" + "=" * 72)
     print("[SUCCESS] Live Feed Update Completed Successfully!")
@@ -353,6 +357,7 @@ if __name__ == "__main__":
     parser.add_argument("--sources", type=str, default="topjobs,itpro", help="Comma-separated sources (topjobs,itpro)")
     parser.add_argument("--limit", type=int, default=40, help="Max listings to fetch per source")
     parser.add_argument("--offline-fixtures", action="store_true", help="Use offline test fixtures instead of live network")
+    parser.add_argument("--no-dashboard-export", action="store_true", help="Skip overwriting dashboard/data.js")
 
     args = parser.parse_args()
     selected_sources = [s.strip().lower() for s in args.sources.split(",") if s.strip()]
@@ -360,5 +365,6 @@ if __name__ == "__main__":
     run_live_update(
         sources=selected_sources,
         limit_per_source=args.limit,
-        use_fixtures=args.offline_fixtures
+        use_fixtures=args.offline_fixtures,
+        export_dashboard=not args.no_dashboard_export,
     )

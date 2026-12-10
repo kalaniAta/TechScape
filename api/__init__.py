@@ -1,0 +1,1 @@
+"""TechScape FastAPI application package."""

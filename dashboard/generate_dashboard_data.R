@@ -1,8 +1,9 @@
 # ==============================================================================
 # TechScape: Dashboard Data Exporter (dashboard/generate_dashboard_data.R)
 # ==============================================================================
-# Generates structured JSON payload from verified real and macroeconomic datasets
-# for the interactive dashboard frontend using pure base R.
+# NOTE: FastAPI (api/main.py) is now the primary backend for dashboard/index.html.
+# This script is retained solely for generating the offline/file:// fallback
+# bundle at dashboard/data.js.
 # ==============================================================================
 
 jobs <- read.csv("data/processed/jobs_real_transformed.csv", stringsAsFactors = FALSE)

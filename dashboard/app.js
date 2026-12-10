@@ -3,8 +3,39 @@
 // Comprehensive Baseline vs. Source-Retrieved Live Feed Switching
 // ==============================================================================
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const rawData = window.TECHSCAPE_DATA || { jobs: [], skills: [], macro: [] };
+
+  // Attempt live hydration from FastAPI backend when served over HTTP(S)
+  if (window.location.protocol !== 'file:') {
+    try {
+      const [baseRes, liveRes, macroRes] = await Promise.all([
+        fetch('/api/jobs?dataset_tier=empirical_baseline&limit=500'),
+        fetch('/api/jobs?dataset_tier=live_feed&limit=500'),
+        fetch('/api/macro')
+      ]);
+      if (baseRes.ok && liveRes.ok && macroRes.ok) {
+        const [baseJson, liveJson, macroJson] = await Promise.all([
+          baseRes.json(),
+          liveRes.json(),
+          macroRes.json()
+        ]);
+        if (Array.isArray(baseJson.items) && baseJson.items.length > 0) {
+          rawData.jobs = baseJson.items;
+          if (rawData.baseline) rawData.baseline.jobs = baseJson.items;
+        }
+        if (Array.isArray(liveJson.items)) {
+          if (!rawData.live_feed) rawData.live_feed = { jobs: [], skills: [], metadata: {} };
+          rawData.live_feed.jobs = liveJson.items;
+        }
+        if (Array.isArray(macroJson.items) && macroJson.items.length > 0) {
+          rawData.macro = macroJson.items;
+        }
+      }
+    } catch (_err) {
+      // Graceful fallback to window.TECHSCAPE_DATA
+    }
+  }
 
   // Resolve Dual Track Datasets safely
   const baselineDataset = rawData.baseline || {

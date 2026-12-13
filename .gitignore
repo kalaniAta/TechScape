@@ -48,7 +48,13 @@ desktop.ini
 
 # Local databases
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
+
+# Runtime pipeline run logs
+data/manifests/*.json
+data/quarantine/*.json
 
 # Local environment & secrets
 .env

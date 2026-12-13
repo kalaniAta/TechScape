@@ -34,10 +34,69 @@ function formatTimestamp(iso?: string | null): string {
   return iso.replace('T', ' ').slice(0, 19);
 }
 
+const FRIENDLY_FIELD_NAMES: Record<string, string> = {
+  experience_min: 'experience',
+  experience_max: 'experience',
+  salary_min: 'salary',
+  salary_max: 'salary',
+  currency: 'currency',
+  company: 'company name',
+  source_url: 'job link',
+  date_posted: 'posting date',
+  job_title: 'job title',
+  career_category: 'career category',
+  work_mode: 'work mode',
+};
+
+function summarizeErrors(errs: ParsedError[], fallback: string): string {
+  if (errs.length === 0) return fallback;
+
+  const numericIssues = new Set<string>();
+  const otherReasons: string[] = [];
+
+  for (const e of errs) {
+    const rawField = e.field || '';
+    const label = FRIENDLY_FIELD_NAMES[rawField] || rawField.replace(/_/g, ' ');
+    const msg = (e.message || e.error_type || '').toLowerCase();
+
+    if (e.error_type === 'float_parsing' || e.error_type === 'int_parsing') {
+      numericIssues.add(label || 'numeric field');
+    } else if (rawField === 'currency' && msg.includes('unsupported currency')) {
+      otherReasons.push('currency was blank or unsupported');
+    } else if (msg.includes('placeholder')) {
+      otherReasons.push(`${label || 'a required field'} was hidden or generic`);
+    } else if (rawField === 'source_url') {
+      otherReasons.push('job link was missing or invalid');
+    } else if (rawField === 'date_posted') {
+      otherReasons.push('posting date was invalid');
+    } else {
+      const cleanMsg = (e.message || e.error_type || 'invalid value')
+        .replace(/^Value error,\s*/i, '')
+        .replace(/\s*Supported:.*$/i, '')
+        .trim();
+      otherReasons.push(label ? `${label} ${cleanMsg}` : cleanMsg);
+    }
+  }
+
+  const parts: string[] = [];
+  if (numericIssues.size > 0) {
+    const list = Array.from(numericIssues);
+    const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0];
+    parts.push(`Missing or unreadable ${joined} numbers`);
+  }
+  for (const r of otherReasons) {
+    if (!parts.includes(r)) parts.push(r.charAt(0).toUpperCase() + r.slice(1));
+  }
+
+  return `${parts.slice(0, 2).join('. ')}.`;
+}
+
 export function MonitoringPage() {
   const queryClient = useQueryClient();
   const [selectedQuarantine, setSelectedQuarantine] = useState<QuarantineItem | null>(null);
   const [replayBanner, setReplayBanner] = useState<string | null>(null);
+  const [runsVisible, setRunsVisible] = useState(6);
+  const [quarantineVisible, setQuarantineVisible] = useState(6);
 
   const metricsQuery = useQuery({
     queryKey: ['monitoringMetrics'],
@@ -46,12 +105,12 @@ export function MonitoringPage() {
 
   const runsQuery = useQuery({
     queryKey: ['pipelineRuns'],
-    queryFn: () => api.pipelineRuns(20),
+    queryFn: () => api.pipelineRuns(100),
   });
 
   const quarantineQuery = useQuery({
     queryKey: ['pipelineQuarantine'],
-    queryFn: () => api.pipelineQuarantine(50),
+    queryFn: () => api.pipelineQuarantine(200),
   });
 
   const replayMutation = useMutation({
@@ -124,7 +183,7 @@ export function MonitoringPage() {
                 </tr>
               </thead>
               <tbody>
-                {(runsQuery.data?.items ?? []).map((r) => (
+                {(runsQuery.data?.items ?? []).slice(0, runsVisible).map((r) => (
                   <tr key={r.run_id}>
                     <td>
                       <strong>{r.source_name}</strong>
@@ -144,6 +203,20 @@ export function MonitoringPage() {
               </tbody>
             </table>
           </div>
+          {(runsQuery.data?.items?.length ?? 0) > runsVisible && (
+            <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '12px', opacity: 0.7 }}>
+                Showing {runsVisible} of {runsQuery.data?.items.length}
+              </span>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setRunsVisible((v) => v + 10)}
+              >
+                Show More
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="card">
@@ -168,20 +241,17 @@ export function MonitoringPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Source / Record</th>
-                  <th>Validation Errors</th>
-                  <th>Status</th>
+                  <th style={{ width: '28%' }}>Source / Record</th>
+                  <th style={{ width: '56%' }}>Validation Errors</th>
+                  <th style={{ width: '16%' }}>Status</th>
                 </tr>
               </thead>
               <tbody>
-                {(quarantineQuery.data?.items ?? []).map((q) => {
+                {(quarantineQuery.data?.items ?? []).slice(0, quarantineVisible).map((q) => {
                   const errs = parseErrors(q.errors_json);
                   const payload = parsePayloadPreview(q.raw_payload_json);
                   const title = payload?.job_title ? String(payload.job_title) : q.quarantine_id;
-                  const summary =
-                    errs.length > 0
-                      ? errs.map((e) => `${e.field || 'field'}: ${e.message || e.error_type}`).join(' | ')
-                      : q.errors_json;
+                  const summary = summarizeErrors(errs, q.errors_json);
                   const isSelected = selectedQuarantine?.quarantine_id === q.quarantine_id;
 
                   return (
@@ -193,13 +263,24 @@ export function MonitoringPage() {
                         backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.08)' : undefined,
                       }}
                     >
-                      <td>
-                        <strong>{title}</strong>
+                      <td style={{ maxWidth: '170px' }}>
+                        <strong style={{ display: 'block', wordBreak: 'break-word' }}>{title}</strong>
                         <div style={{ fontSize: '11px', opacity: 0.7 }} className="font-mono">
-                          {q.source_name} · {formatTimestamp(q.created_at)}
+                          {q.source_name}
                         </div>
                       </td>
-                      <td style={{ fontSize: '12px', maxWidth: '340px' }}>{summary}</td>
+                      <td style={{ fontSize: '12px', minWidth: '260px' }}>
+                        <div
+                          style={{
+                            display: '-webkit-box',
+                            WebkitLineClamp: 3,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          {summary}
+                        </div>
+                      </td>
                       <td><span className="badge badge-warning">{q.status}</span></td>
                     </tr>
                   );
@@ -207,59 +288,128 @@ export function MonitoringPage() {
               </tbody>
             </table>
           </div>
+          {(quarantineQuery.data?.items?.length ?? 0) > quarantineVisible && (
+            <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '12px', opacity: 0.7 }}>
+                Showing {quarantineVisible} of {quarantineQuery.data?.items.length}
+              </span>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setQuarantineVisible((v) => v + 10)}
+              >
+                Show More
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {selectedQuarantine && (
-        <div className="card" style={{ marginTop: '16px' }}>
+        <div
+          onClick={() => setSelectedQuarantine(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+            zIndex: 1000,
+          }}
+        >
           <div
-            className="card-title"
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-          >
-            <span>
-              Quarantine Detail: <span className="font-mono">{selectedQuarantine.quarantine_id}</span>
-            </span>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setSelectedQuarantine(null)}
-            >
-              Close
-            </button>
-          </div>
-          <p style={{ fontSize: '13px', opacity: 0.8, marginBottom: '12px' }}>
-            Run: <span className="font-mono">{selectedQuarantine.run_id}</span> · Source:{' '}
-            <strong>{selectedQuarantine.source_name}</strong> · Record #{selectedQuarantine.record_index} ·
-            Captured: <span className="font-mono">{formatTimestamp(selectedQuarantine.created_at)}</span>
-          </p>
-
-          <h4 style={{ marginBottom: '6px' }}>Validation Errors ({selectedErrors.length})</h4>
-          <ul style={{ marginBottom: '14px', paddingLeft: '20px', fontSize: '13px' }}>
-            {selectedErrors.map((err, i) => (
-              <li key={i}>
-                <strong className="font-mono">{err.field || '__root__'}</strong> ({err.error_type}):{' '}
-                {err.message}
-              </li>
-            ))}
-          </ul>
-
-          <h4 style={{ marginBottom: '6px' }}>Raw Payload</h4>
-          <pre
-            className="font-mono"
+            className="card"
+            onClick={(e) => e.stopPropagation()}
             style={{
-              fontSize: '12px',
-              padding: '12px',
-              borderRadius: '8px',
-              background: '#0f172a',
-              color: '#e2e8f0',
-              overflowX: 'auto',
-              maxHeight: '320px',
+              width: '100%',
+              maxWidth: '760px',
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
             }}
           >
-            {selectedPayload
-              ? JSON.stringify(selectedPayload, null, 2)
-              : selectedQuarantine.raw_payload_json || 'No raw payload stored.'}
-          </pre>
+            <div
+              className="card-title"
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}
+            >
+              <span>
+                {selectedPayload?.job_title ? String(selectedPayload.job_title) : 'Quarantined Record Detail'}
+              </span>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setSelectedQuarantine(null)}
+              >
+                Close
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gap: '10px',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                background: 'rgba(15, 23, 42, 0.04)',
+                fontSize: '12px',
+                marginBottom: '14px',
+              }}
+            >
+              <div>
+                <div style={{ opacity: 0.65 }}>Quarantine ID</div>
+                <strong className="font-mono">{selectedQuarantine.quarantine_id}</strong>
+              </div>
+              <div>
+                <div style={{ opacity: 0.65 }}>Source / Status</div>
+                <strong>{selectedQuarantine.source_name}</strong> ·{' '}
+                <span className="badge badge-warning">{selectedQuarantine.status}</span>
+              </div>
+              <div>
+                <div style={{ opacity: 0.65 }}>Company</div>
+                <strong>{selectedPayload?.company ? String(selectedPayload.company) : 'N/A'}</strong>
+              </div>
+              <div>
+                <div style={{ opacity: 0.65 }}>Captured (UTC)</div>
+                <strong className="font-mono">{formatTimestamp(selectedQuarantine.created_at)}</strong>
+              </div>
+            </div>
+
+            <h4 style={{ marginBottom: '6px' }}>Summary</h4>
+            <p style={{ fontSize: '13px', marginBottom: '14px' }}>
+              {summarizeErrors(selectedErrors, selectedQuarantine.errors_json)}
+            </p>
+
+            <h4 style={{ marginBottom: '6px' }}>Validation Errors ({selectedErrors.length})</h4>
+            <ul style={{ marginBottom: '14px', paddingLeft: '20px', fontSize: '13px' }}>
+              {selectedErrors.map((err, i) => (
+                <li key={i}>
+                  <strong className="font-mono">{err.field || '__root__'}</strong> ({err.error_type}):{' '}
+                  {err.message}
+                </li>
+              ))}
+            </ul>
+
+            <h4 style={{ marginBottom: '6px' }}>Raw Payload</h4>
+            <pre
+              className="font-mono"
+              style={{
+                fontSize: '12px',
+                padding: '12px',
+                borderRadius: '8px',
+                background: '#0f172a',
+                color: '#e2e8f0',
+                overflowX: 'auto',
+                maxHeight: '280px',
+              }}
+            >
+              {selectedPayload
+                ? JSON.stringify(selectedPayload, null, 2)
+                : selectedQuarantine.raw_payload_json || 'No raw payload stored.'}
+            </pre>
+          </div>
         </div>
       )}
     </div>

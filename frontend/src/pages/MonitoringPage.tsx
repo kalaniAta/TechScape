@@ -1,0 +1,267 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../api/endpoints';
+import { ErrorState, LoadingState, StatCard } from '../components/UiState';
+import type { QuarantineItem } from '../types/api';
+
+interface ParsedError {
+  field?: string;
+  error_type?: string;
+  message?: string;
+}
+
+function parseErrors(errorsJson: string): ParsedError[] {
+  try {
+    const parsed = JSON.parse(errorsJson);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function parsePayloadPreview(rawJson?: string | null): Record<string, unknown> | null {
+  if (!rawJson) return null;
+  try {
+    const parsed = JSON.parse(rawJson);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatTimestamp(iso?: string | null): string {
+  if (!iso) return '—';
+  return iso.replace('T', ' ').slice(0, 19);
+}
+
+export function MonitoringPage() {
+  const queryClient = useQueryClient();
+  const [selectedQuarantine, setSelectedQuarantine] = useState<QuarantineItem | null>(null);
+  const [replayBanner, setReplayBanner] = useState<string | null>(null);
+
+  const metricsQuery = useQuery({
+    queryKey: ['monitoringMetrics'],
+    queryFn: () => api.monitoringMetrics(),
+  });
+
+  const runsQuery = useQuery({
+    queryKey: ['pipelineRuns'],
+    queryFn: () => api.pipelineRuns(20),
+  });
+
+  const quarantineQuery = useQuery({
+    queryKey: ['pipelineQuarantine'],
+    queryFn: () => api.pipelineQuarantine(50),
+  });
+
+  const replayMutation = useMutation({
+    mutationFn: () => api.replayQuarantine({ use_ai_repair: true }),
+    onSuccess: async (res) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['pipelineQuarantine'] }),
+        queryClient.invalidateQueries({ queryKey: ['pipelineRuns'] }),
+        queryClient.invalidateQueries({ queryKey: ['monitoringMetrics'] }),
+        queryClient.invalidateQueries({ queryKey: ['jobs'] }),
+      ]);
+      if (res.status === 'no_pending') {
+        setReplayBanner('No pending quarantined records to replay.');
+      } else {
+        setReplayBanner(
+          `Replayed ${res.checked} records: ${res.resolved} resolved, ${res.still_quarantined} still quarantined.`
+        );
+      }
+    },
+  });
+
+  if (metricsQuery.isLoading) return <LoadingState />;
+  if (metricsQuery.isError) return <ErrorState message={metricsQuery.error.message} />;
+
+  const m = metricsQuery.data!;
+  const selectedErrors = selectedQuarantine ? parseErrors(selectedQuarantine.errors_json) : [];
+  const selectedPayload = selectedQuarantine
+    ? parsePayloadPreview(selectedQuarantine.raw_payload_json)
+    : null;
+
+  return (
+    <div>
+      <div className="page-header">
+        <h1>System &amp; AI Monitoring</h1>
+        <p>Corpus health, AI extraction telemetry, pipeline runs, and quarantined records.</p>
+      </div>
+
+      <div className="kpi-grid">
+        <StatCard label="Total Corpus Jobs" value={m.corpus.total_jobs} sub={JSON.stringify(m.corpus.jobs_by_tier)} />
+        <StatCard
+          label="AI Extractions"
+          value={m.ai_extractions.total}
+          sub={`Avg confidence: ${m.ai_extractions.avg_confidence ?? 'N/A'}`}
+        />
+        <StatCard
+          label="Pipeline Runs"
+          value={m.pipeline_health.total_runs}
+          sub={`Latest Accepted: ${m.pipeline_health.total_records_accepted} | Pending: ${m.pipeline_health.pending_quarantined_records ?? m.pipeline_health.total_quarantined_records} | Resolved: ${m.pipeline_health.resolved_quarantined_records ?? 0}`}
+        />
+        <StatCard
+          label="Agent Queries"
+          value={m.agent_telemetry.total_queries}
+          sub={`Avg latency: ${m.agent_telemetry.avg_latency_ms ?? 'N/A'} ms`}
+        />
+      </div>
+
+      <div className="charts-grid">
+        <div className="card">
+          <div className="card-title">Recent Pipeline Runs</div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Source / Tier</th>
+                  <th>Status</th>
+                  <th>Read</th>
+                  <th>Accepted</th>
+                  <th>Quarantined</th>
+                  <th>Time (UTC)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(runsQuery.data?.items ?? []).map((r) => (
+                  <tr key={r.run_id}>
+                    <td>
+                      <strong>{r.source_name}</strong>
+                      <div style={{ fontSize: '11px', opacity: 0.7 }} className="font-mono">
+                        {r.dataset_tier} · {r.run_id}
+                      </div>
+                    </td>
+                    <td><span className="badge">{r.status}</span></td>
+                    <td className="font-mono">{r.records_read}</td>
+                    <td className="font-mono">{r.records_accepted}</td>
+                    <td className="font-mono">{r.records_quarantined}</td>
+                    <td className="font-mono" style={{ fontSize: '12px' }}>
+                      {formatTimestamp(r.created_at)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="card">
+          <div
+            className="card-title"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
+          >
+            <span>Quarantined Records (Click row for full details)</span>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={replayMutation.isPending}
+              onClick={() => replayMutation.mutate()}
+            >
+              {replayMutation.isPending ? 'Replaying...' : 'Replay Pending Records'}
+            </button>
+          </div>
+          {replayBanner && (
+            <div style={{ fontSize: '12px', marginBottom: '10px', opacity: 0.85 }}>{replayBanner}</div>
+          )}
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Source / Record</th>
+                  <th>Validation Errors</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(quarantineQuery.data?.items ?? []).map((q) => {
+                  const errs = parseErrors(q.errors_json);
+                  const payload = parsePayloadPreview(q.raw_payload_json);
+                  const title = payload?.job_title ? String(payload.job_title) : q.quarantine_id;
+                  const summary =
+                    errs.length > 0
+                      ? errs.map((e) => `${e.field || 'field'}: ${e.message || e.error_type}`).join(' | ')
+                      : q.errors_json;
+                  const isSelected = selectedQuarantine?.quarantine_id === q.quarantine_id;
+
+                  return (
+                    <tr
+                      key={q.quarantine_id}
+                      onClick={() => setSelectedQuarantine(isSelected ? null : q)}
+                      style={{
+                        cursor: 'pointer',
+                        backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.08)' : undefined,
+                      }}
+                    >
+                      <td>
+                        <strong>{title}</strong>
+                        <div style={{ fontSize: '11px', opacity: 0.7 }} className="font-mono">
+                          {q.source_name} · {formatTimestamp(q.created_at)}
+                        </div>
+                      </td>
+                      <td style={{ fontSize: '12px', maxWidth: '340px' }}>{summary}</td>
+                      <td><span className="badge badge-warning">{q.status}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {selectedQuarantine && (
+        <div className="card" style={{ marginTop: '16px' }}>
+          <div
+            className="card-title"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <span>
+              Quarantine Detail: <span className="font-mono">{selectedQuarantine.quarantine_id}</span>
+            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setSelectedQuarantine(null)}
+            >
+              Close
+            </button>
+          </div>
+          <p style={{ fontSize: '13px', opacity: 0.8, marginBottom: '12px' }}>
+            Run: <span className="font-mono">{selectedQuarantine.run_id}</span> · Source:{' '}
+            <strong>{selectedQuarantine.source_name}</strong> · Record #{selectedQuarantine.record_index} ·
+            Captured: <span className="font-mono">{formatTimestamp(selectedQuarantine.created_at)}</span>
+          </p>
+
+          <h4 style={{ marginBottom: '6px' }}>Validation Errors ({selectedErrors.length})</h4>
+          <ul style={{ marginBottom: '14px', paddingLeft: '20px', fontSize: '13px' }}>
+            {selectedErrors.map((err, i) => (
+              <li key={i}>
+                <strong className="font-mono">{err.field || '__root__'}</strong> ({err.error_type}):{' '}
+                {err.message}
+              </li>
+            ))}
+          </ul>
+
+          <h4 style={{ marginBottom: '6px' }}>Raw Payload</h4>
+          <pre
+            className="font-mono"
+            style={{
+              fontSize: '12px',
+              padding: '12px',
+              borderRadius: '8px',
+              background: '#0f172a',
+              color: '#e2e8f0',
+              overflowX: 'auto',
+              maxHeight: '320px',
+            }}
+          >
+            {selectedPayload
+              ? JSON.stringify(selectedPayload, null, 2)
+              : selectedQuarantine.raw_payload_json || 'No raw payload stored.'}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}

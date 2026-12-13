@@ -5,15 +5,13 @@ Serves job postings, version history, skills, macroeconomic indicators,
 pipeline audit logs, and the static dashboard frontend.
 """
 
-import os
 import time
 from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from api.deps import get_db
@@ -33,16 +31,23 @@ from python.services.job_service import (
     get_job_versions,
     list_jobs,
 )
-from python.services.macro_service import list_macro_indicators
+from python.services.macro_service import (
+    ALLOWED_MACRO_INDICATORS,
+    add_macro_indicator,
+    list_macro_indicators,
+    sync_macro_indicators,
+)
 from python.services.monitoring_service import (
     get_system_monitoring_metrics,
     log_agent_query,
 )
-from python.services.pipeline_service import list_pipeline_runs, list_quarantined_records
+from python.services.pipeline_service import (
+    list_pipeline_runs,
+    list_quarantined_records,
+    refresh_live_feed,
+    replay_quarantined_records,
+)
 from python.services.skill_service import get_top_skills
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DASHBOARD_DIR = os.path.join(PROJECT_ROOT, "dashboard")
 
 
 @asynccontextmanager
@@ -151,6 +156,40 @@ def api_macro_indicators(
     }
 
 
+class MacroCreateRequest(BaseModel):
+    indicator_name: str = Field(..., min_length=2, max_length=150)
+    year: int = Field(..., ge=2000, le=2100)
+    quarter: str = Field(default="Annual", max_length=50)
+    population_group: Optional[str] = Field(default=None, max_length=100)
+    value: float
+    unit: str = Field(default="Percentage (%)", max_length=50)
+    source: str = Field(..., min_length=2, max_length=100)
+    indicator_id: Optional[str] = Field(default=None, max_length=64)
+
+    @field_validator("indicator_name")
+    @classmethod
+    def check_predefined_indicator(cls, value: str) -> str:
+        clean = value.strip()
+        if clean not in ALLOWED_MACRO_INDICATORS:
+            raise ValueError(
+                f"Indicator '{clean}' is not allowed. Only predefined indicators are permitted: {sorted(ALLOWED_MACRO_INDICATORS)}"
+            )
+        return clean
+
+
+@app.post("/api/macro")
+def api_macro_create(payload: MacroCreateRequest, db: Session = Depends(get_db)):
+    return add_macro_indicator(db, payload.model_dump())
+
+
+@app.post("/api/macro/sync")
+def api_macro_sync(
+    include_world_bank: bool = Query(default=True),
+    db: Session = Depends(get_db),
+):
+    return sync_macro_indicators(db, include_world_bank=include_world_bank)
+
+
 @app.get("/api/pipeline/runs")
 def api_pipeline_runs(
     limit: int = Query(default=20, ge=1, le=100),
@@ -166,6 +205,32 @@ def api_pipeline_quarantine(
     db: Session = Depends(get_db),
 ):
     return {"items": list_quarantined_records(db, status=status, limit=limit)}
+
+
+@app.post("/api/pipeline/quarantine/replay")
+def api_pipeline_quarantine_replay(
+    run_id: Optional[str] = Query(default=None),
+    use_ai_repair: bool = Query(default=True),
+    db: Session = Depends(get_db),
+):
+    return replay_quarantined_records(
+        db,
+        run_id=run_id,
+        use_ai_repair=use_ai_repair,
+    )
+
+
+@app.post("/api/live/refresh")
+def api_live_refresh(
+    force: bool = Query(default=False),
+    cooldown_seconds: int = Query(default=3600, ge=0, le=86400),
+    db: Session = Depends(get_db),
+):
+    return refresh_live_feed(
+        db,
+        cooldown_seconds=cooldown_seconds,
+        force=force,
+    )
 
 
 @app.get("/api/intelligence/cooccurrence")
@@ -257,5 +322,11 @@ def api_monitoring_benchmark():
     return evaluate_against_empirical_baseline()
 
 
-if os.path.isdir(DASHBOARD_DIR):
-    app.mount("/", StaticFiles(directory=DASHBOARD_DIR, html=True), name="dashboard")
+@app.get("/")
+def api_root():
+    return {
+        "service": "TechScape API",
+        "version": "1.0.0",
+        "docs": "/docs",
+        "health": "/api/health",
+    }

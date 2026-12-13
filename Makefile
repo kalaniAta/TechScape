@@ -4,7 +4,7 @@
 PYTHON ?= python
 RSCRIPT ?= Rscript
 
-.PHONY: help setup test test-python test-r lint audit pipeline update-feed db-seed db-clean run-api clean
+.PHONY: help setup test test-python test-r lint audit pipeline update-feed db-seed db-clean run-api run-frontend build-frontend lint-frontend clean
 
 help:  ## Display available targets
 	@echo "TechScape Build & Automation System"
@@ -44,6 +44,15 @@ db-clean:  ## Remove SQLite database file
 
 run-api:  ## Start the FastAPI development server with hot-reload
 	$(PYTHON) -m uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+
+run-frontend:  ## Start the React frontend development server
+	npm --prefix frontend run dev
+
+build-frontend:  ## Build the React frontend for production
+	npm --prefix frontend run build
+
+lint-frontend:  ## Lint the React frontend
+	npm --prefix frontend run lint
 
 clean:  ## Clean temporary caches, bytecode, and test artifacts
 	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true

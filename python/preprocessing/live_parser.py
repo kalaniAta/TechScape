@@ -7,6 +7,7 @@ conservative field extraction (no hallucinated / invented values).
 Standard Library Only (re, json, typing).
 """
 
+import hashlib
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -158,6 +159,28 @@ def is_strictly_it_job(title: str, text: str = "") -> bool:
             if re.search(p, combined):
                 return True
     return False
+
+
+def is_borderline_it_job(title: str, text: str = "") -> bool:
+    """
+    Identifies ambiguous postings where keyword heuristics may misclassify:
+    e.g., generic titles ('quality assurance', 'analyst', 'coordinator', 'executive')
+    or postings with mixed IT + non-IT signals ('fmcg', 'audit', 'manufacturing').
+    """
+    combined = f"{title} {text}".lower()
+    ambiguous_terms = [
+        r"\bquality\s+assurance\b",
+        r"\bqa\s+executive\b",
+        r"\bfmcg\b",
+        r"\bcoordinator\b",
+        r"\baudit\b",
+    ]
+    has_ambiguous = any(re.search(pat, combined) for pat in ambiguous_terms)
+    has_strong_it = any(
+        re.search(pat, combined)
+        for pat in [r"\bsoftware\b", r"\bdeveloper\b", r"\bdevops\b", r"\bcloud\b", r"\bcyber\b", r"\bdata\s+engineer\b"]
+    )
+    return has_ambiguous and not has_strong_it
 
 
 def classify_career_category(title: str, text: str = "") -> str:
@@ -323,19 +346,52 @@ def extract_skills_from_text(text: str) -> List[Tuple[str, str]]:
     return unique
 
 
-def parse_and_normalize_record(raw_record: Dict[str, Any], record_idx: int) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+def build_live_job_id(
+    source: str,
+    source_job_id: Optional[str],
+    source_url: Optional[str],
+    company: str = "",
+    title: str = "",
+) -> str:
+    """
+    Generates a deterministic, collision-free job_id (LIVE_<12-hex>) from
+    (source, source_job_id) or source_url instead of list position.
+    """
+    src = (source or "unknown").strip()
+    sid = (source_job_id or "").strip()
+    url = (source_url or "").strip()
+
+    if sid:
+        identity_key = f"{src}|{sid}"
+    elif url:
+        identity_key = f"{src}|{url}"
+    else:
+        identity_key = f"{src}|{company.strip().lower()}|{title.strip().lower()}"
+
+    digest = hashlib.sha256(identity_key.encode("utf-8")).hexdigest()[:12]
+    return f"LIVE_{digest}"
+
+
+def parse_and_normalize_record(raw_record: Dict[str, Any], record_idx: int = 1) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """
     Transforms a single raw ingested job dictionary into standardized normalized schemas:
     1. Normalized Job Row
     2. List of Skill Rows
     """
-    job_id = f"LIVE_{record_idx:05d}"
     title = raw_record.get("job_title", "Software Engineer").strip()
     company = raw_record.get("company", "Sri Lankan Tech Employer").strip()
     location = raw_record.get("location", "Colombo, Sri Lanka").strip()
     source = raw_record.get("source", "TopJobs_LK")
     source_url = raw_record.get("source_url", "https://www.topjobs.lk")
-    source_job_id = raw_record.get("source_job_id", job_id)
+    raw_source_job_id = raw_record.get("source_job_id")
+    job_id = build_live_job_id(
+        source=str(source),
+        source_job_id=str(raw_source_job_id) if raw_source_job_id else None,
+        source_url=str(source_url) if source_url else None,
+        company=company,
+        title=title,
+    )
+    source_job_id = raw_source_job_id or job_id
     date_posted = raw_record.get("date_posted", "2026-08-28")
     raw_text = raw_record.get("raw_text", title)
     retrieved_at = raw_record.get("retrieved_at", "")

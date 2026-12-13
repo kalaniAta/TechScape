@@ -68,3 +68,27 @@ jobs:
       - name: Execute Complete Master Ecosystem
         run: |
           Rscript R/13_run_complete_ecosystem.R
+
+  frontend-build-and-lint:
+    name: React Frontend Build & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        run: npm --prefix frontend ci
+
+      - name: Lint Frontend
+        run: npm --prefix frontend run lint
+
+      - name: Build Frontend
+        run: npm --prefix frontend run build

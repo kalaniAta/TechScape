@@ -219,8 +219,55 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateDashboard();
   }
 
+  let isRefreshingLiveFeed = false;
+
+  async function refreshLiveFeedOnClick() {
+    if (window.location.protocol === 'file:' || isRefreshingLiveFeed) return;
+    isRefreshingLiveFeed = true;
+
+    if (metaRetrievedChip) metaRetrievedChip.style.display = 'inline-flex';
+    if (metaRetrievedTime) metaRetrievedTime.textContent = 'Checking for fresh live postings...';
+
+    try {
+      const refreshRes = await fetch('/api/live/refresh', { method: 'POST' });
+      if (!refreshRes.ok) throw new Error(`HTTP ${refreshRes.status}`);
+      const refreshJson = await refreshRes.json();
+
+      if (refreshJson.status === 'refreshed') {
+        const jobsRes = await fetch('/api/jobs?dataset_tier=live_feed&limit=500');
+        if (jobsRes.ok) {
+          const jobsJson = await jobsRes.json();
+          if (Array.isArray(jobsJson.items)) {
+            liveDataset.jobs = jobsJson.items;
+            if (!liveDataset.metadata) liveDataset.metadata = {};
+            liveDataset.metadata.retrieved_at =
+              refreshJson.retrieved_at || new Date().toISOString().slice(0, 19).replace('T', ' ');
+            liveDataset.metadata.total_retrieved = jobsJson.items.length;
+            if (btnLiveCount) btnLiveCount.textContent = String(jobsJson.items.length);
+            if (activeDatasetMode === 'live' || activeDatasetMode === 'combined') {
+              switchDatasetMode(activeDatasetMode);
+            }
+          }
+        }
+      }
+    } catch (_err) {
+      // Non-fatal: keep cached live feed records
+    } finally {
+      isRefreshingLiveFeed = false;
+      if (activeDatasetMode === 'live' && metaRetrievedTime) {
+        metaRetrievedTime.textContent =
+          (liveDataset.metadata && liveDataset.metadata.retrieved_at) || 'Cached';
+      }
+    }
+  }
+
   if (btnModeBaseline) btnModeBaseline.addEventListener('click', () => switchDatasetMode('baseline'));
-  if (btnModeLive) btnModeLive.addEventListener('click', () => switchDatasetMode('live'));
+  if (btnModeLive) {
+    btnModeLive.addEventListener('click', () => {
+      switchDatasetMode('live');
+      refreshLiveFeedOnClick();
+    });
+  }
   if (btnModeCombined) btnModeCombined.addEventListener('click', () => switchDatasetMode('combined'));
 
   // Populate Career Filter Options dynamically

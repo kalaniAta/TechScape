@@ -13,6 +13,12 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from pydantic import ValidationError
 from sqlalchemy.engine import Engine
 
+from python.ai.llm_extractor import (
+    BaseLLMClient,
+    get_default_llm_client,
+    persist_extraction_audit,
+    repair_failed_record,
+)
 from python.db.models import PipelineRun
 from python.db.repository import (
     persist_quarantined_records,
@@ -46,6 +52,8 @@ class UnifiedIngestionPipeline:
         dataset_tier: str = "live_feed",
         engine: Optional[Engine] = None,
         normalizer: Optional[Callable[[Dict[str, Any]], Tuple[Dict[str, Any], List[Dict[str, Any]]]]] = None,
+        repair_client: Optional[BaseLLMClient] = None,
+        enable_ai_repair: bool = False,
     ):
         if dataset_tier == "empirical_baseline":
             raise ValueError(
@@ -56,6 +64,8 @@ class UnifiedIngestionPipeline:
         self.engine = engine or get_engine()
         init_db(self.engine)
         self.normalizer = normalizer
+        self.enable_ai_repair = enable_ai_repair
+        self.repair_client = repair_client or (get_default_llm_client() if enable_ai_repair else None)
 
     def run(self, raw_records: List[Dict[str, Any]]) -> PipelineResult:
         start_time = time.time()
@@ -92,17 +102,18 @@ class UnifiedIngestionPipeline:
                     validated = RawJobIngestionSchema.model_validate(norm_job)
                     job_dict = validated.model_dump()
 
-                    # 3. Upsert with versioning & raw content preservation
-                    outcome, _ = upsert_job_with_versioning(
-                        session=session,
-                        job_data=job_dict,
-                        skills=norm_skills,
-                        dataset_tier=self.dataset_tier,
-                        run_id=run_id,
-                        description_text=raw.get("description_text") or raw.get("description"),
-                        raw_html=raw.get("raw_html"),
-                        raw_payload=raw,
-                    )
+                    # 3. Upsert with versioning & raw content preservation (isolated savepoint per record)
+                    with session.begin_nested():
+                        outcome, _ = upsert_job_with_versioning(
+                            session=session,
+                            job_data=job_dict,
+                            skills=norm_skills,
+                            dataset_tier=self.dataset_tier,
+                            run_id=run_id,
+                            description_text=raw.get("description_text") or raw.get("description"),
+                            raw_html=raw.get("raw_html"),
+                            raw_payload=raw,
+                        )
                     if outcome == "inserted":
                         inserted += 1
                     elif outcome == "updated":
@@ -119,6 +130,55 @@ class UnifiedIngestionPipeline:
                         )
                         for e in exc.errors()
                     ]
+                    if self.enable_ai_repair and self.repair_client is not None:
+                        repair_input = dict(raw)
+                        if self.normalizer is not None:
+                            try:
+                                repair_input, norm_skills = self.normalizer(raw)
+                                repair_input.setdefault(
+                                    "description_text",
+                                    raw.get("description_text") or raw.get("description") or raw.get("raw_text") or "",
+                                )
+                            except Exception:
+                                norm_skills = raw.get("skills", [])
+                        else:
+                            norm_skills = raw.get("skills", [])
+
+                        repaired_res = repair_failed_record(repair_input, errs, self.repair_client)
+                        if repaired_res is not None:
+                            repaired_dict, ai_payload = repaired_res
+                            try:
+                                validated = RawJobIngestionSchema.model_validate(repaired_dict)
+                                job_dict = validated.model_dump()
+                                with session.begin_nested():
+                                    outcome, job_obj = upsert_job_with_versioning(
+                                        session=session,
+                                        job_data=job_dict,
+                                        skills=norm_skills,
+                                        dataset_tier=self.dataset_tier,
+                                        run_id=run_id,
+                                        description_text=raw.get("description_text") or raw.get("description"),
+                                        raw_html=raw.get("raw_html"),
+                                        raw_payload=raw,
+                                    )
+                                    persist_extraction_audit(
+                                        session=session,
+                                        job_id=job_obj.job_id,
+                                        payload=ai_payload,
+                                        extraction_method="llm_repair",
+                                        model_version=self.repair_client.model_version,
+                                        version_number=job_obj.current_version,
+                                    )
+                                if outcome == "inserted":
+                                    inserted += 1
+                                elif outcome == "updated":
+                                    updated += 1
+                                else:
+                                    deduplicated += 1
+                                continue
+                            except Exception:
+                                pass
+
                     quarantine.record_failure(raw, idx, errs)
                 except Exception as exc:
                     quarantine.record_failure(

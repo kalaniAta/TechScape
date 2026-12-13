@@ -1,5 +1,5 @@
 services:
-  techscape:
+  backend:
     build: .
     ports:
       - "8000:8000"
@@ -10,4 +10,12 @@ services:
       - TECHSCAPE_LLM_PROVIDER=${TECHSCAPE_LLM_PROVIDER:-}
       - TECHSCAPE_LLM_API_KEY=${TECHSCAPE_LLM_API_KEY:-}
       - TECHSCAPE_LLM_MODEL=${TECHSCAPE_LLM_MODEL:-gpt-4o-mini}
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
     restart: unless-stopped

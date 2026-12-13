@@ -66,11 +66,32 @@ def get_system_monitoring_metrics(session: Session) -> Dict[str, Any]:
     ).all()
 
     total_runs = int(session.execute(select(func.count(PipelineRun.run_id))).scalar_one())
-    total_accepted = int(
-        session.execute(select(func.coalesce(func.sum(PipelineRun.records_accepted), 0))).scalar_one()
+    latest_live_run = session.execute(
+        select(PipelineRun)
+        .where(PipelineRun.dataset_tier == "live_feed")
+        .order_by(PipelineRun.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    latest_accepted = int(latest_live_run.records_accepted) if latest_live_run is not None else 0
+
+    pending_quarantined = int(
+        session.execute(
+            select(func.count(QuarantinedRecordModel.quarantine_id)).where(
+                QuarantinedRecordModel.status == "pending_review"
+            )
+        ).scalar_one()
     )
-    total_quarantined = int(
-        session.execute(select(func.count(QuarantinedRecordModel.quarantine_id))).scalar_one()
+    resolved_quarantined = (
+        int(
+            session.execute(
+                select(func.count(QuarantinedRecordModel.quarantine_id)).where(
+                    QuarantinedRecordModel.status == "resolved",
+                    QuarantinedRecordModel.run_id == latest_live_run.run_id,
+                )
+            ).scalar_one()
+        )
+        if latest_live_run is not None
+        else 0
     )
 
     total_agent_queries = int(
@@ -94,8 +115,10 @@ def get_system_monitoring_metrics(session: Session) -> Dict[str, Any]:
         },
         "pipeline_health": {
             "total_runs": total_runs,
-            "total_records_accepted": total_accepted,
-            "total_quarantined_records": total_quarantined,
+            "total_records_accepted": latest_accepted,
+            "total_quarantined_records": pending_quarantined,
+            "pending_quarantined_records": pending_quarantined,
+            "resolved_quarantined_records": resolved_quarantined,
         },
         "agent_telemetry": {
             "total_queries": total_agent_queries,

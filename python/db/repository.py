@@ -282,17 +282,37 @@ def upsert_job_with_versioning(
 def persist_quarantined_records(
     session: Session, run_id: str, records: List[QuarantinedRecord]
 ) -> int:
-    """Persists DLQ QuarantinedRecord objects into quarantined_records table."""
+    """
+    Persists DLQ QuarantinedRecord objects into quarantined_records table.
+    Deduplicates identical pending_review payloads by incrementing retry_count
+    instead of storing duplicate rows.
+    """
     count = 0
+    now = datetime.now(timezone.utc)
     for rec in records:
+        raw_json = json.dumps(rec.raw_payload, default=str)
+        err_json = json.dumps(rec.errors, default=str)
+        existing = session.execute(
+            select(QuarantinedRecordModel).where(
+                QuarantinedRecordModel.status == "pending_review",
+                QuarantinedRecordModel.raw_payload_json == raw_json,
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            existing.run_id = run_id
+            existing.errors_json = err_json
+            existing.retry_count += 1
+            existing.updated_at = now
+            continue
+
         session.add(
             QuarantinedRecordModel(
                 quarantine_id=rec.quarantine_id,
                 run_id=run_id,
                 source_name=rec.source_name,
                 record_index=rec.record_index,
-                raw_payload_json=json.dumps(rec.raw_payload, default=str),
-                errors_json=json.dumps(rec.errors, default=str),
+                raw_payload_json=raw_json,
+                errors_json=err_json,
                 status="pending_review",
                 retry_count=0,
             )

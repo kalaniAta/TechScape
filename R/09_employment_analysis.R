@@ -132,33 +132,37 @@ dev.off()
 cat(">>> [3/4] Analyzing IT-BPM Industry Workforce Headcount Growth...\n")
 
 wf_df <- subset(macro_df, indicator_name == "Estimated IT-BPM Workforce Size")
-wf_df <- wf_df[order(wf_df$year), ]
+if (nrow(wf_df) > 0) {
+  wf_df <- wf_df[order(wf_df$year), ]
 
-wf_table <- data.frame(
-  Year = wf_df$year,
-  Estimated_Workforce_Headcount = wf_df$value,
-  Source = wf_df$source,
-  stringsAsFactors = FALSE
-)
-write.csv(wf_table, "outputs/tables/real_tab_macro_workforce_estimates.csv", row.names = FALSE)
+  wf_table <- data.frame(
+    Year = wf_df$year,
+    Estimated_Workforce_Headcount = wf_df$value,
+    Source = wf_df$source,
+    stringsAsFactors = FALSE
+  )
+  write.csv(wf_table, "outputs/tables/real_tab_macro_workforce_estimates.csv", row.names = FALSE)
 
-png("outputs/figures/real_fig_macro_workforce_trajectory.png", width = 1800, height = 1200, res = 200)
-par(mar = c(5, 6, 4, 2), bg = "#fcfcfc")
-bp <- barplot(
-  wf_df$value / 1000,
-  names.arg = wf_df$year,
-  col = "#7570b3",
-  border = NA,
-  main = "Estimated IT-BPM Professional Workforce Size in Sri Lanka",
-  sub = "DATA SOURCE: SLASSCOM National Workforce Reports & Industry Baselines",
-  xlab = "Year",
-  ylab = "Estimated Workforce (Thousand Professionals)",
-  ylim = c(0, max(wf_df$value / 1000) * 1.3),
-  las = 1
-)
-grid(nx = NA, ny = NULL, col = "#e0e0e0", lty = 2)
-text(bp, (wf_df$value / 1000) + 6, labels = sprintf("%sk Professionals", format(wf_df$value / 1000, digits=3)), cex = 0.85, font = 2)
-dev.off()
+  png("outputs/figures/real_fig_macro_workforce_trajectory.png", width = 1800, height = 1200, res = 200)
+  par(mar = c(5, 6, 4, 2), bg = "#fcfcfc")
+  bp <- barplot(
+    wf_df$value / 1000,
+    names.arg = wf_df$year,
+    col = "#7570b3",
+    border = NA,
+    main = "Estimated IT-BPM Professional Workforce Size in Sri Lanka",
+    sub = "DATA SOURCE: Industry Workforce Baselines",
+    xlab = "Year",
+    ylab = "Estimated Workforce (Thousand Professionals)",
+    ylim = c(0, max(wf_df$value / 1000) * 1.3),
+    las = 1
+  )
+  grid(nx = NA, ny = NULL, col = "#e0e0e0", lty = 2)
+  text(bp, (wf_df$value / 1000) + 6, labels = sprintf("%sk Professionals", format(wf_df$value / 1000, digits=3)), cex = 0.85, font = 2)
+  dev.off()
+} else {
+  cat("    [INFO] Skipping Analysis 3: no IT-BPM Workforce Size rows present.\n")
+}
 
 # ------------------------------------------------------------------------------
 # 4. Analysis 4: Macroeconomic vs. Advertised IT Demand Synthesis

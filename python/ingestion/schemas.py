@@ -46,6 +46,7 @@ class RawJobIngestionSchema(BaseModel):
     source_url: str = Field(..., description="Verifiable public provenance URL")
 
     career_category: Optional[str] = Field(default=None, description="Standardized career track")
+    seniority_level: str = Field(default="Mid", description="Standardized seniority tier")
     location: Optional[str] = Field(default="Sri Lanka", description="Job location")
     work_mode: Optional[str] = Field(default="Hybrid", description="Work arrangement")
     employment_type: Optional[str] = Field(default="Full-Time", description="Contract arrangement")
@@ -61,6 +62,20 @@ class RawJobIngestionSchema(BaseModel):
     original_title: Optional[str] = Field(default=None, description="Raw unmodified job title")
     original_salary: Optional[str] = Field(default=None, description="Raw unmodified salary text")
     original_experience: Optional[str] = Field(default=None, description="Raw unmodified experience text")
+
+    @field_validator("seniority_level", mode="before")
+    @classmethod
+    def coerce_seniority_level(cls, value: Optional[str]) -> str:
+        if not value or not isinstance(value, str) or not value.strip():
+            return "Mid"
+        return value.strip()
+
+    @field_validator("experience_min", "experience_max", "salary_min", "salary_max", "currency", mode="before")
+    @classmethod
+    def coerce_empty_str_to_none(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("job_title", "company")
     @classmethod

@@ -37,8 +37,11 @@ function Show-Help {
     Write-Host "  update-feed - Scrape fresh vacancies from live job portals"
     Write-Host "  db-seed     - Idempotently seed SQLite database with empirical baseline"
     Write-Host "  db-clean    - Remove SQLite database file"
-    Write-Host "  run-api     - Start the FastAPI development server"
-    Write-Host "  clean       - Clean temporary caches and bytecode"
+    Write-Host "  run-api        - Start the FastAPI development server"
+    Write-Host "  run-frontend   - Start the React frontend dev server"
+    Write-Host "  build-frontend - Build the React frontend for production"
+    Write-Host "  lint-frontend  - Lint the React frontend"
+    Write-Host "  clean          - Clean temporary caches and bytecode"
 }
 
 switch ($Target.ToLower()) {
@@ -95,6 +98,18 @@ switch ($Target.ToLower()) {
     "run-api" {
         Write-Host ">>> Starting FastAPI server..." -ForegroundColor Green
         & $Python -m uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+    }
+    "run-frontend" {
+        Write-Host ">>> Starting React frontend dev server..." -ForegroundColor Green
+        npm --prefix frontend run dev
+    }
+    "build-frontend" {
+        Write-Host ">>> Building React frontend..." -ForegroundColor Green
+        npm --prefix frontend run build
+    }
+    "lint-frontend" {
+        Write-Host ">>> Linting React frontend..." -ForegroundColor Green
+        npm --prefix frontend run lint
     }
     "clean" {
         Write-Host ">>> Cleaning cache and temporary files..." -ForegroundColor Green

@@ -13,7 +13,10 @@ import re
 import ssl
 import time
 import urllib.request
-from typing import Any, Dict, List
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+from python.ai.image_ocr import extract_text_from_image_bytes
 
 
 class TopJobsScraper:
@@ -171,24 +174,128 @@ class TopJobsScraper:
 
         return records
 
-    def fetch_live_vacancies(self, limit: int = 30, timeout: int = 30) -> List[Dict[str, Any]]:
+    @staticmethod
+    def extract_detail_text(html_content: str) -> str:
+        """Extracts clean description text and meaningful image alt text from a TopJobs detail page."""
+        if not html_content:
+            return ""
+        cleaned = re.sub(r'<(script|style|noscript)[^>]*>.*?</\1>', ' ', html_content, flags=re.DOTALL | re.IGNORECASE)
+
+        alts: List[str] = []
+        for alt_match in re.findall(r'<img[^>]+alt=["\']([^"\']+)["\']', cleaned, flags=re.IGNORECASE):
+            alt_text = html.unescape(" ".join(alt_match.split())).strip()
+            if alt_text and len(alt_text) > 4 and alt_text.lower() not in {"logo", "banner", "icon", "apply", "topjobs"}:
+                alts.append(alt_text)
+
+        text_only = re.sub(r'<[^>]+>', ' ', cleaned)
+        text_only = html.unescape(" ".join(text_only.split())).strip()
+        if alts:
+            text_only = f"{text_only} {' '.join(alts)}".strip()
+        return text_only[:4000]
+
+    @staticmethod
+    def extract_flyer_image_url(html_content: str) -> Optional[str]:
+        """Extracts the embedded TopJobs job flyer image URL (/logo/<dir>/<file>) if present."""
+        if not html_content:
+            return None
+        for tag in re.findall(r'<img[^>]+>', html_content, flags=re.IGNORECASE):
+            if re.search(r'id=["\']logo["\']', tag, flags=re.IGNORECASE):
+                continue
+            src_match = re.search(r'src=["\']([^"\']+)["\']', tag, flags=re.IGNORECASE)
+            if not src_match:
+                continue
+            src = src_match.group(1).strip()
+            if "/logo/" in src and "defzzz_small" not in src.lower():
+                if src.startswith("http"):
+                    return src
+                if src.startswith("/"):
+                    return f"{TopJobsScraper.BASE_URL}{src}"
+                return f"{TopJobsScraper.BASE_URL}/{src.lstrip('./')}"
+        return None
+
+    def fetch_detail_text(self, source_url: str, timeout: int = 10) -> Tuple[str, Optional[str]]:
         """
-        Fetches live IT vacancies from TopJobs LK with respectful rate-limiting and retry.
+        Fetches an individual TopJobs JobAdvertismentServlet page, extracts HTML text,
+        and runs OCR on the embedded flyer image if present.
+        """
+        if not source_url:
+            return "", None
+        req = urllib.request.Request(
+            source_url,
+            headers={"User-Agent": self.USER_AGENT, "Accept": "text/html"},
+        )
+        try:
+            with urllib.request.urlopen(req, context=self._ssl_ctx, timeout=timeout) as resp:
+                raw_html = resp.read().decode("utf-8", errors="ignore")
+        except Exception:
+            return "", None
+
+        combined_text = self.extract_detail_text(raw_html)
+        flyer_url = self.extract_flyer_image_url(raw_html)
+        if flyer_url:
+            img_req = urllib.request.Request(
+                flyer_url,
+                headers={"User-Agent": self.USER_AGENT, "Accept": "image/*"},
+            )
+            try:
+                with urllib.request.urlopen(img_req, context=self._ssl_ctx, timeout=timeout) as img_resp:
+                    img_bytes = img_resp.read(5 * 1024 * 1024)
+                mime = "image/jpeg" if flyer_url.lower().endswith((".jpg", ".jpeg")) else "image/png"
+                ocr_text = extract_text_from_image_bytes(img_bytes, mime_type=mime)
+                if ocr_text:
+                    combined_text = f"{combined_text}\n{ocr_text}".strip()
+            except Exception:
+                pass
+
+        return combined_text[:6000], raw_html
+
+    def fetch_live_vacancies(
+        self,
+        limit: int = 30,
+        timeout: int = 30,
+        fetch_details: bool = True,
+        skip_source_ids: Optional[Set[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Fetches live IT vacancies from TopJobs LK with respectful rate-limiting, retry,
+        and concurrent detail-page description retrieval.
         """
         req = urllib.request.Request(
             self.CATEGORY_URL,
             headers={"User-Agent": self.USER_AGENT, "Accept": "text/html"}
         )
+        records: List[Dict[str, Any]] = []
         for attempt in range(2):
             try:
                 time.sleep(self.request_delay_sec)
                 with urllib.request.urlopen(req, context=self._ssl_ctx, timeout=timeout) as resp:
                     html_text = resp.read().decode('utf-8', errors='ignore')
-                    return self.parse_html_listings(html_text, max_records=limit, filter_it_only=True)
+                    records = self.parse_html_listings(html_text, max_records=limit, filter_it_only=True)
+                    break
             except Exception as e:
                 if attempt == 0:
                     print(f"[TopJobsScraper] Notice: Retrying live fetch ({e})...")
                     time.sleep(2)
                 else:
                     print(f"[TopJobsScraper] Warning: Unable to fetch live listings ({e}).")
-        return []
+                    return []
+
+        if not fetch_details or not records:
+            return records
+
+        skip_ids = skip_source_ids or set()
+        to_fetch = [r for r in records if r.get("source_job_id") not in skip_ids]
+        if not to_fetch:
+            return records
+
+        def _enrich(rec: Dict[str, Any]) -> None:
+            detail_text, raw_html = self.fetch_detail_text(str(rec.get("source_url", "")))
+            if detail_text:
+                rec["raw_text"] = f"{rec.get('raw_text', '')}\n{detail_text}".strip()
+            if raw_html:
+                rec["raw_html"] = raw_html
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(_enrich, to_fetch))
+
+        return records

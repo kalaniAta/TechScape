@@ -65,6 +65,103 @@ class TestTopJobsParser(unittest.TestCase):
         records = self.scraper.parse_html_listings("")
         self.assertEqual(len(records), 0)
 
+    def test_extract_detail_text_strips_scripts_and_keeps_skills(self):
+        detail_html = """
+        <html>
+          <head><style>.x{color:red}</style><script>alert(1)</script></head>
+          <body>
+            <div id="remark">
+              We require 3+ years of Python, Docker, Kubernetes, and AWS experience.
+              Salary: LKR 350,000 - 450,000 per month. Hybrid work mode.
+            </div>
+            <img src="flyer.png" alt="Tech stack includes PostgreSQL and Terraform" />
+          </body>
+        </html>
+        """
+        text = self.scraper.extract_detail_text(detail_html)
+        self.assertNotIn("alert(1)", text)
+        self.assertIn("Python", text)
+        self.assertIn("Kubernetes", text)
+        self.assertIn("PostgreSQL", text)
+
+    def test_fetch_live_vacancies_enriches_details_and_handles_errors(self):
+        from unittest.mock import patch
+
+        class _FakeResp:
+            def __init__(self, payload: str):
+                self._payload = payload.encode("utf-8")
+
+            def read(self):
+                return self._payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        detail_html = "<div>Skills required: Python, FastAPI, Docker, PostgreSQL. 4+ years experience.</div>"
+
+        def fake_urlopen(req, context=None, timeout=10):
+            url = req.full_url if hasattr(req, "full_url") else str(req)
+            if "JobAdvertismentServlet" not in url and "vacancybyfunctionalarea" in url:
+                return _FakeResp(SAMPLE_TOPJOBS_HTML)
+            if "0001541300" in url:
+                return _FakeResp(detail_html)
+            raise OSError("Simulated detail page timeout")
+
+        scraper = TopJobsScraper(request_delay_sec=0.0)
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            records = scraper.fetch_live_vacancies(limit=2, fetch_details=True)
+
+        self.assertEqual(len(records), 2)
+        self.assertIn("FastAPI", records[0]["raw_text"])
+        self.assertIn("raw_html", records[0])
+        self.assertIn("QA Automation Engineer", records[1]["raw_text"])
+
+    def test_extract_flyer_image_url(self):
+        html_snippet = """
+        <img src="../banner/0000000001/BAN0000001541.jpg" />
+        <img id="logo" alt="" src="/logo/defzzz_small.gif" />
+        <img alt="" src="/logo/DEFZZZ/381c2257.png" style="border-style:solid;" />
+        """
+        url = self.scraper.extract_flyer_image_url(html_snippet)
+        self.assertEqual(url, "https://www.topjobs.lk/logo/DEFZZZ/381c2257.png")
+
+    def test_fetch_detail_text_runs_ocr_on_flyer_image(self):
+        from unittest.mock import patch
+
+        class _FakeResp:
+            def __init__(self, payload: bytes):
+                self._payload = payload
+
+            def read(self, _amt=None):
+                return self._payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        detail_html = b'<div>Closing Date: 24/12/2026 <img alt="" src="/logo/DEFZZZ/test123.png" /></div>'
+
+        def fake_urlopen(req, context=None, timeout=10):
+            url = req.full_url if hasattr(req, "full_url") else str(req)
+            if url.endswith("test123.png"):
+                return _FakeResp(b"FAKE_PNG_BYTES")
+            return _FakeResp(detail_html)
+
+        with (
+            patch("urllib.request.urlopen", side_effect=fake_urlopen),
+            patch("python.scrapers.topjobs_scraper.extract_text_from_image_bytes", return_value="Python Kubernetes AWS 4+ years"),
+        ):
+            text, raw_html = self.scraper.fetch_detail_text("https://www.topjobs.lk/employer/JobAdvertismentServlet?jc=1")
+
+        self.assertIsNotNone(raw_html)
+        self.assertIn("Kubernetes", text)
+        self.assertIn("4+ years", text)
+
 
 class TestITProParser(unittest.TestCase):
     """Tests for ITPro HTML parsing using offline deterministic fixtures."""
@@ -187,6 +284,85 @@ class TestDeduplicationAndProvenance(unittest.TestCase):
         self.assertEqual(len(deduped), 2)
         self.assertEqual(deduped[0]["source_job_id"], "TJ-100")
         self.assertEqual(deduped[1]["source_job_id"], "TJ-102")
+
+    def test_stable_live_job_id_ignores_list_position(self):
+        from python.preprocessing.live_parser import parse_and_normalize_record
+
+        rec_a = {
+            "source": "TopJobs_LK",
+            "source_job_id": "TJ-9991",
+            "source_url": "https://www.topjobs.lk/employer/JobAdvertismentServlet?jc=9991",
+            "job_title": "Backend Python Developer",
+            "company": "LankaCloud",
+            "date_posted": "2026-12-13",
+        }
+        rec_b = {
+            "source": "TopJobs_LK",
+            "source_job_id": "TJ-9992",
+            "source_url": "https://www.topjobs.lk/employer/JobAdvertismentServlet?jc=9992",
+            "job_title": "Senior DevOps Engineer",
+            "company": "ColomboOps",
+            "date_posted": "2026-12-13",
+        }
+
+        job_a_pos1, _ = parse_and_normalize_record(rec_a, record_idx=1)
+        job_a_pos25, _ = parse_and_normalize_record(rec_a, record_idx=25)
+        job_b_pos1, _ = parse_and_normalize_record(rec_b, record_idx=1)
+
+        self.assertEqual(job_a_pos1["job_id"], job_a_pos25["job_id"])
+        self.assertTrue(job_a_pos1["job_id"].startswith("LIVE_"))
+        self.assertNotEqual(job_a_pos1["job_id"], job_b_pos1["job_id"])
+
+    def test_sequential_runs_do_not_overwrite_different_jobs(self):
+        import tempfile
+
+        from sqlalchemy import select
+
+        from python.db.models import Job
+        from python.db.session import get_engine, get_session, init_db
+        from python.ingestion.pipeline import UnifiedIngestionPipeline
+        from python.preprocessing.live_parser import parse_and_normalize_record
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            engine = get_engine(db_path=os.path.join(tmpdir, "stable_id.db"))
+            try:
+                init_db(engine)
+
+                job1, skills1 = parse_and_normalize_record(
+                    {
+                        "source": "TopJobs_LK",
+                        "source_job_id": "TJ-5001",
+                        "source_url": "https://www.topjobs.lk/employer/JobAdvertismentServlet?jc=5001",
+                        "job_title": "Backend Engineer",
+                        "company": "AlphaTech",
+                        "date_posted": "2026-12-12",
+                    },
+                    record_idx=1,
+                )
+                job1["skills"] = skills1
+
+                job2, skills2 = parse_and_normalize_record(
+                    {
+                        "source": "TopJobs_LK",
+                        "source_job_id": "TJ-5002",
+                        "source_url": "https://www.topjobs.lk/employer/JobAdvertismentServlet?jc=5002",
+                        "job_title": "Data Engineer",
+                        "company": "BetaData",
+                        "date_posted": "2026-12-13",
+                    },
+                    record_idx=1,
+                )
+                job2["skills"] = skills2
+
+                pipe = UnifiedIngestionPipeline("topjobs", dataset_tier="live_feed", engine=engine)
+                pipe.run([job1])
+                pipe.run([job2])
+
+                with get_session(engine) as session:
+                    rows = session.execute(select(Job).where(Job.dataset_tier == "live_feed")).scalars().all()
+                    self.assertEqual(len(rows), 2)
+            finally:
+                engine.dispose()
 
 
 class TestDatasetIsolation(unittest.TestCase):

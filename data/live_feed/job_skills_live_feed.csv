@@ -1,9 +1,37 @@
 skill_id,job_id,skill_name,skill_category,is_standardized
-LIVE_200f8b962041_SKILL_01,LIVE_200f8b962041,Java,Programming Languages,True
-LIVE_200f8b962041_SKILL_02,LIVE_200f8b962041,Microservices,Design & Management,True
-LIVE_ee4324bdaaaa_SKILL_01,LIVE_ee4324bdaaaa,Python,Programming Languages,True
-LIVE_ee4324bdaaaa_SKILL_02,LIVE_ee4324bdaaaa,Selenium,QA & Testing,True
-LIVE_a13aedace55d_SKILL_01,LIVE_a13aedace55d,AWS,Cloud & DevOps,True
-LIVE_a13aedace55d_SKILL_02,LIVE_a13aedace55d,Terraform,Cloud & DevOps,True
-LIVE_ea12544590c6_SKILL_01,LIVE_ea12544590c6,TypeScript,Programming Languages,True
-LIVE_ea12544590c6_SKILL_02,LIVE_ea12544590c6,React,Web Frameworks,True
+LIVE_347c6709ff93_SKILL_01,LIVE_347c6709ff93,Azure,Cloud & DevOps,True
+LIVE_347c6709ff93_SKILL_02,LIVE_347c6709ff93,JIRA,QA & Testing,True
+LIVE_347c6709ff93_SKILL_03,LIVE_347c6709ff93,UI/UX,Design & Management,True
+LIVE_347c6709ff93_SKILL_04,LIVE_347c6709ff93,Scrum,Design & Management,True
+LIVE_1f7dfb76c02f_SKILL_01,LIVE_1f7dfb76c02f,JavaScript,Programming Languages,True
+LIVE_6f0b578b541c_SKILL_01,LIVE_6f0b578b541c,Azure,Cloud & DevOps,True
+LIVE_6f0b578b541c_SKILL_02,LIVE_6f0b578b541c,GitHub Actions,Cloud & DevOps,True
+LIVE_6f0b578b541c_SKILL_03,LIVE_6f0b578b541c,Selenium,QA & Testing,True
+LIVE_6f0b578b541c_SKILL_04,LIVE_6f0b578b541c,Cypress,QA & Testing,True
+LIVE_6f0b578b541c_SKILL_05,LIVE_6f0b578b541c,Playwright,QA & Testing,True
+LIVE_6f0b578b541c_SKILL_06,LIVE_6f0b578b541c,TestNG,QA & Testing,True
+LIVE_6f0b578b541c_SKILL_07,LIVE_6f0b578b541c,JIRA,QA & Testing,True
+LIVE_6f0b578b541c_SKILL_08,LIVE_6f0b578b541c,JMeter,QA & Testing,True
+LIVE_6f0b578b541c_SKILL_09,LIVE_6f0b578b541c,Appium,QA & Testing,True
+LIVE_1af5c47366d8_SKILL_01,LIVE_1af5c47366d8,Azure,Cloud & DevOps,True
+LIVE_1af5c47366d8_SKILL_02,LIVE_1af5c47366d8,GitHub Actions,Cloud & DevOps,True
+LIVE_1af5c47366d8_SKILL_03,LIVE_1af5c47366d8,Cypress,QA & Testing,True
+LIVE_1af5c47366d8_SKILL_04,LIVE_1af5c47366d8,Playwright,QA & Testing,True
+LIVE_1af5c47366d8_SKILL_05,LIVE_1af5c47366d8,TestNG,QA & Testing,True
+LIVE_1af5c47366d8_SKILL_06,LIVE_1af5c47366d8,JIRA,QA & Testing,True
+LIVE_1af5c47366d8_SKILL_07,LIVE_1af5c47366d8,JMeter,QA & Testing,True
+LIVE_1af5c47366d8_SKILL_08,LIVE_1af5c47366d8,Appium,QA & Testing,True
+LIVE_4a13e6ad4cd2_SKILL_01,LIVE_4a13e6ad4cd2,Python,Programming Languages,True
+LIVE_4a13e6ad4cd2_SKILL_02,LIVE_4a13e6ad4cd2,Java,Programming Languages,True
+LIVE_4a13e6ad4cd2_SKILL_03,LIVE_4a13e6ad4cd2,Spring Boot,Web Frameworks,True
+LIVE_4a13e6ad4cd2_SKILL_04,LIVE_4a13e6ad4cd2,AWS,Cloud & DevOps,True
+LIVE_4a13e6ad4cd2_SKILL_05,LIVE_4a13e6ad4cd2,GCP,Cloud & DevOps,True
+LIVE_4a13e6ad4cd2_SKILL_06,LIVE_4a13e6ad4cd2,Docker,Cloud & DevOps,True
+LIVE_4a13e6ad4cd2_SKILL_07,LIVE_4a13e6ad4cd2,Kubernetes,Cloud & DevOps,True
+LIVE_4a13e6ad4cd2_SKILL_08,LIVE_4a13e6ad4cd2,Terraform,Cloud & DevOps,True
+LIVE_b084dfb9b6bf_SKILL_01,LIVE_b084dfb9b6bf,Agile,Design & Management,True
+LIVE_c35192bb1d1a_SKILL_01,LIVE_c35192bb1d1a,Agile,Design & Management,True
+LIVE_c35192bb1d1a_SKILL_02,LIVE_c35192bb1d1a,Scrum,Design & Management,True
+LIVE_44116d3177fb_SKILL_01,LIVE_44116d3177fb,PHP,Programming Languages,True
+LIVE_44116d3177fb_SKILL_02,LIVE_44116d3177fb,React,Web Frameworks,True
+LIVE_25988a58738d_SKILL_01,LIVE_25988a58738d,UI/UX,Design & Management,True

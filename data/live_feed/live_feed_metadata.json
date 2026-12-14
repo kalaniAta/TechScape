@@ -1,15 +1,15 @@
 {
-  "retrieved_at": "2026-12-14 00:50:59",
-  "total_retrieved": 4,
-  "skills_extracted": 8,
+  "retrieved_at": "2026-12-14 10:05:21",
+  "total_retrieved": 27,
+  "skills_extracted": 36,
   "source_counts": {
-    "TopJobs_LK": 3,
-    "ITPro_LK": 1
+    "TopJobs_LK": 18,
+    "ITPro_LK": 9
   },
   "sources_attempted": [
     "topjobs",
     "itpro"
   ],
-  "mode": "Offline Test Fixtures",
+  "mode": "Periodic Public Web Retrieval",
   "disclaimer": "Source-Retrieved feed. Vacancies are subject to employer removal."
 }

@@ -113,7 +113,7 @@ All UI components live in `src/components/ui/` following shadcn/ui conventions, 
 - **Structure:** `SidebarProvider` > `Sidebar` (`270px` fixed on desktop, collapses to `Sheet` on `< 1024px`) > `SidebarHeader`, `SidebarContent`, `SidebarFooter`.
 - **`SidebarHeader`:** `38×38px` rounded-lg (`10px`) monogram mark (`TS`) in `bg-sidebar-primary text-sidebar-primary-foreground`, paired with `TechScape` (`text-[17px] font-semibold`) and `SL IT Labour Analytics` (`text-xs text-[#b3c7af]`). Below the brand sits a quiet corpus status `div` (`bg-white/[0.07] border border-[#8db4a2]/25 rounded-lg p-2.5`) with a static `8px` `--sidebar-primary` dot.
 - **`SidebarMenuButton`:** `36px`–`40px` height, `px-3 py-2`, `rounded-lg`, `18px` `lucide-react` icon (`strokeWidth={1.5}`) + sentence-case label (`gap-2.5`).
-  - *Active (`data-active="true"`):* `bg-sidebar-accent text-sidebar-accent-foreground border-l-[3px] border-sidebar-primary`.
+  - *Active (`data-active="true"`):* `bg-sidebar-accent text-sidebar-accent-foreground`.
 
 ### Top Header & Dataset Switcher
 - **Container:** `bg-card border-b border-border px-7 py-4 flex flex-wrap items-center justify-between gap-3.5`.

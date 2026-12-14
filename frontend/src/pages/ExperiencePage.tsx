@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ErrorState, LoadingState, StatCard } from '../components/UiState';
 import { useJobsData } from '../hooks/useMarketData';
 
@@ -25,31 +26,44 @@ export function ExperiencePage() {
   ).map(([seniority, count]) => ({ seniority, count }));
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-6">
+      <div className="page-header mb-0">
         <h1>Experience &amp; Accessibility</h1>
         <p>Seniority distribution and entry-level accessibility for graduates and interns.</p>
       </div>
 
-      <div className="kpi-grid">
-        <StatCard label="Entry-Level Accessible" value={`${entryPct}%`} sub={`${entryFriendly.length} Intern/Junior or ≤1 yr roles`} />
-        <StatCard label="Total Evaluated" value={jobs.length} sub="Filtered postings" />
+      <div className="kpi-grid mb-0">
+        <StatCard label="Entry-level accessible" value={`${entryPct}%`} sub={`${entryFriendly.length} Intern/Junior or ≤1 yr roles`} />
+        <StatCard label="Total evaluated" value={jobs.length} sub="Filtered postings" />
       </div>
 
-      <div className="card">
-        <div className="card-title">Seniority Distribution</div>
-        <div style={{ width: '100%', height: 320 }}>
-          <ResponsiveContainer>
-            <BarChart data={seniorityDist}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="seniority" />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="count" fill="#06274c" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      <Card className="rounded-[14px] border-border bg-card shadow-sm">
+        <CardHeader className="px-5 pt-5 pb-2">
+          <CardTitle className="text-base font-semibold text-primary">
+            Seniority distribution
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <div style={{ width: '100%', height: 320 }}>
+            <ResponsiveContainer>
+              <BarChart data={seniorityDist}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(6, 39, 76, 0.08)" />
+                <XAxis dataKey="seniority" tick={{ fontSize: 12, fill: '#1a2332' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#4a6072' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid rgba(6, 39, 76, 0.14)',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar dataKey="count" name="Postings" fill="#06274c" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

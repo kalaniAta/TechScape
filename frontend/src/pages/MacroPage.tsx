@@ -9,6 +9,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { api } from '../api/endpoints';
 import { ErrorState, LoadingState } from '../components/UiState';
 import { useMacroData } from '../hooks/useMarketData';
@@ -119,164 +132,163 @@ export function MacroPage() {
   }
 
   return (
-    <div>
-      <div
-        className="page-header"
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}
-      >
+    <div className="space-y-5">
+      <div className="page-header mb-0 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1>Macro Labour (DCS / CBSL)</h1>
           <p>
             Longitudinal macroeconomic and ICT workforce indicators from official Sri Lankan sources:{' '}
-            <a href="https://www.statistics.gov.lk/" target="_blank" rel="noreferrer">
+            <a href="https://www.statistics.gov.lk/" target="_blank" rel="noreferrer" className="text-[#4f7c69] underline underline-offset-2">
               DCS Portal
             </a>
             {' · '}
-            <a href="https://www.cbsl.gov.lk/statistics/economic-and-social-statistics" target="_blank" rel="noreferrer">
+            <a href="https://www.cbsl.gov.lk/statistics/economic-and-social-statistics" target="_blank" rel="noreferrer" className="text-[#4f7c69] underline underline-offset-2">
               CBSL Statistics
             </a>
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
+        <div className="flex flex-wrap gap-2">
+          <Button
             type="button"
-            className="btn-secondary"
+            variant="outline"
+            size="sm"
             onClick={() => (showAddForm ? setShowAddForm(false) : openAddForm())}
           >
-            {showAddForm ? 'Close Form' : '+ Add Macro Figure'}
-          </button>
-          <button
+            {showAddForm ? 'Close form' : '+ Add macro figure'}
+          </Button>
+          <Button
             type="button"
-            className="btn-secondary"
+            variant="outline"
+            size="sm"
             disabled={syncMutation.isPending}
             onClick={() => syncMutation.mutate()}
           >
-            {syncMutation.isPending ? 'Syncing Macro Data...' : 'Sync Macro Data'}
-          </button>
+            {syncMutation.isPending ? 'Syncing macro data...' : 'Sync macro data'}
+          </Button>
         </div>
       </div>
+
       {syncMessage && (
-        <div className="card" style={{ marginBottom: 16, padding: '10px 14px', fontSize: 13 }}>
-          {syncMessage}
-        </div>
+        <Alert className="rounded-xl border-border bg-card">
+          <AlertDescription className="text-xs text-foreground">{syncMessage}</AlertDescription>
+        </Alert>
       )}
 
       {showAddForm && (
-        <form className="card" onSubmit={handleAddSubmit} style={{ marginBottom: 20 }}>
-          <div className="card-title">Add Official Macro Figure (Saves to DB &amp; CSV)</div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-              gap: 12,
-              marginBottom: 12,
-            }}
-          >
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              <span>Indicator Name</span>
-              <select
-                className="filter-select"
-                value={formIndicator}
-                onChange={(e) => applyAutoFill(e.target.value, formYear, formQuarter)}
-              >
-                {PREDEFINED_INDICATORS.map((ind) => (
-                  <option key={ind} value={ind}>
-                    {ind}
-                  </option>
-                ))}
-              </select>
-            </label>
+        <Card className="rounded-[14px] border-border bg-card shadow-sm">
+          <CardHeader className="px-5 pt-5 pb-2">
+            <CardTitle className="text-base font-semibold text-primary">
+              Add official macro figure (saves to DB &amp; CSV)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            <form onSubmit={handleAddSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  <span>Indicator name</span>
+                  <select
+                    className="filter-select"
+                    value={formIndicator}
+                    onChange={(e) => applyAutoFill(e.target.value, formYear, formQuarter)}
+                  >
+                    {PREDEFINED_INDICATORS.map((ind) => (
+                      <option key={ind} value={ind}>
+                        {ind}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              <span>Year</span>
-              <input
-                className="filter-select"
-                type="number"
-                min={2000}
-                max={2100}
-                required
-                value={formYear}
-                onChange={(e) => {
-                  setFormYear(e.target.value);
-                  applyAutoFill(formIndicator, e.target.value, formQuarter);
-                }}
-              />
-            </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  <span>Year</span>
+                  <Input
+                    type="number"
+                    min={2000}
+                    max={2100}
+                    required
+                    value={formYear}
+                    onChange={(e) => {
+                      setFormYear(e.target.value);
+                      applyAutoFill(formIndicator, e.target.value, formQuarter);
+                    }}
+                  />
+                </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              <span>Quarter</span>
-              <select
-                className="filter-select"
-                value={formQuarter}
-                onChange={(e) => {
-                  setFormQuarter(e.target.value);
-                  applyAutoFill(formIndicator, formYear, e.target.value);
-                }}
-              >
-                <option value="Annual">Annual</option>
-                <option value="Q1">Q1</option>
-                <option value="Q2">Q2</option>
-                <option value="Q3">Q3</option>
-                <option value="Q4">Q4</option>
-              </select>
-            </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  <span>Quarter</span>
+                  <select
+                    className="filter-select"
+                    value={formQuarter}
+                    onChange={(e) => {
+                      setFormQuarter(e.target.value);
+                      applyAutoFill(formIndicator, formYear, e.target.value);
+                    }}
+                  >
+                    <option value="Annual">Annual</option>
+                    <option value="Q1">Q1</option>
+                    <option value="Q2">Q2</option>
+                    <option value="Q3">Q3</option>
+                    <option value="Q4">Q4</option>
+                  </select>
+                </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              <span>Value ({formUnit})</span>
-              <input
-                className="filter-select"
-                type="number"
-                step="any"
-                required
-                placeholder="e.g. 4.0"
-                value={formValue}
-                onChange={(e) => setFormValue(e.target.value)}
-              />
-            </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  <span>Value ({formUnit})</span>
+                  <Input
+                    type="number"
+                    step="any"
+                    required
+                    placeholder="e.g. 4.0"
+                    value={formValue}
+                    onChange={(e) => setFormValue(e.target.value)}
+                  />
+                </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              <span>Unit (Auto-filled)</span>
-              <input
-                className="filter-select"
-                required
-                value={formUnit}
-                onChange={(e) => setFormUnit(e.target.value)}
-              />
-            </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  <span>Unit (auto-filled)</span>
+                  <Input
+                    required
+                    value={formUnit}
+                    onChange={(e) => setFormUnit(e.target.value)}
+                  />
+                </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              <span>Population Group (Auto-filled)</span>
-              <input
-                className="filter-select"
-                value={formPopGroup}
-                onChange={(e) => setFormPopGroup(e.target.value)}
-              />
-            </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  <span>Population group (auto-filled)</span>
+                  <Input
+                    value={formPopGroup}
+                    onChange={(e) => setFormPopGroup(e.target.value)}
+                  />
+                </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              <span>Source Citation (Auto-suggested)</span>
-              <input
-                className="filter-select"
-                required
-                value={formSource}
-                onChange={(e) => setFormSource(e.target.value)}
-              />
-            </label>
-          </div>
+                <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  <span>Source citation (auto-suggested)</span>
+                  <Input
+                    required
+                    value={formSource}
+                    onChange={(e) => setFormSource(e.target.value)}
+                  />
+                </label>
+              </div>
 
-          <button type="submit" className="tier-btn active" disabled={createMutation.isPending}>
-            {createMutation.isPending ? 'Saving...' : 'Save Macro Figure'}
-          </button>
-        </form>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? 'Saving...' : 'Save macro figure'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div className="card-title">
-          <span>Indicator Trend: {activeIndicator || 'N/A'}</span>
+      <Card className="rounded-[14px] border-border bg-card shadow-sm">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-2">
+          <CardTitle className="text-base font-semibold text-primary">
+            Indicator trend: {activeIndicator || 'N/A'}
+          </CardTitle>
           <select
             className="filter-select"
             value={activeIndicator}
             onChange={(e) => setSelectedIndicator(e.target.value)}
+            aria-label="Select macro indicator"
           >
             {indicators.map((ind) => (
               <option key={ind} value={ind}>
@@ -284,47 +296,55 @@ export function MacroPage() {
               </option>
             ))}
           </select>
-        </div>
-        <div style={{ width: '100%', height: 320 }}>
-          <ResponsiveContainer>
-            <LineChart data={series}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="year" />
-              <YAxis />
-              <Tooltip />
-              <Line type="monotone" dataKey="value" stroke="#06274c" strokeWidth={2.5} dot />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <div style={{ width: '100%', height: 320 }}>
+            <ResponsiveContainer>
+              <LineChart data={series}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(6, 39, 76, 0.08)" />
+                <XAxis dataKey="year" tick={{ fontSize: 12, fill: '#4a6072' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#4a6072' }} />
+                <Tooltip />
+                <Line type="monotone" dataKey="value" stroke="#06274c" strokeWidth={2.5} dot />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="card">
-        <div className="card-title">Indicator Observations</div>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Indicator</th>
-                <th>Year</th>
-                <th>Value</th>
-                <th>Unit</th>
-                <th>Source</th>
-              </tr>
-            </thead>
-            <tbody>
+      <Card className="rounded-[14px] border-border bg-card shadow-sm">
+        <CardHeader className="px-5 pt-5 pb-2">
+          <CardTitle className="text-base font-semibold text-primary">
+            Indicator observations
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <Table>
+            <TableHeader className="bg-background">
+              <TableRow>
+                <TableHead className="text-xs font-semibold text-muted-foreground">Indicator</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-muted-foreground">Year</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-muted-foreground">Value</TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground">Unit</TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground">Source</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {series.map((m) => (
-                <tr key={m.indicator_id}>
-                  <td><strong>{m.indicator_name}</strong></td>
-                  <td className="font-mono">{m.year}</td>
-                  <td className="font-mono">{m.value.toLocaleString()}</td>
-                  <td>{m.unit}</td>
-                  <td><span className="badge">{m.source}</span></td>
-                </tr>
+                <TableRow key={m.indicator_id}>
+                  <TableCell className="font-medium">{m.indicator_name}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{m.year}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{m.value.toLocaleString()}</TableCell>
+                  <TableCell>{m.unit}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{m.source}</Badge>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }

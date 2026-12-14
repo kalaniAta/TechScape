@@ -1,4 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
+import { Info } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { api } from '../api/endpoints';
 import { ErrorState, LoadingState } from '../components/UiState';
 import { useDataset } from '../context/DatasetContext';
@@ -27,110 +39,128 @@ export function IntelligencePage() {
   if (coQuery.isError) return <ErrorState message={coQuery.error.message} />;
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-5">
+      <div className="page-header mb-0">
         <h1>Market Intelligence</h1>
         <p>Skill co-occurrence networks, emerging technology shifts, and temporal posting velocity.</p>
       </div>
 
       {emergingQuery.data?.sample_size_warning && (
-        <div className="alert-banner">{emergingQuery.data.sample_size_warning}</div>
+        <Alert className="rounded-xl border-accent/45 bg-accent/15 text-primary">
+          <Info className="h-4 w-4" />
+          <AlertDescription className="text-primary">
+            {emergingQuery.data.sample_size_warning}
+          </AlertDescription>
+        </Alert>
       )}
 
-      <div className="charts-grid">
-        <div className="card">
-          <div className="card-title">Top Co-occurring Skill Pairs</div>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Skill Pair</th>
-                  <th>Jobs</th>
-                  <th>Support</th>
-                  <th>Jaccard</th>
-                </tr>
-              </thead>
-              <tbody>
+      <div className="charts-grid mb-0">
+        <Card className="rounded-[14px] border-border bg-card shadow-sm">
+          <CardHeader className="px-5 pt-5 pb-2">
+            <CardTitle className="text-base font-semibold text-primary">
+              Top co-occurring skill pairs
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            <Table>
+              <TableHeader className="bg-background">
+                <TableRow>
+                  <TableHead className="text-xs font-semibold text-muted-foreground">Skill pair</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Jobs</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Support</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Jaccard</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {(coQuery.data?.pairs ?? []).map((p) => (
-                  <tr key={`${p.skill_a}-${p.skill_b}`}>
-                    <td><strong>{p.skill_a}</strong> + {p.skill_b}</td>
-                    <td className="font-mono">{p.pair_count}</td>
-                    <td className="font-mono">{p.support_pct}%</td>
-                    <td className="font-mono">{p.jaccard_similarity}</td>
-                  </tr>
+                  <TableRow key={`${p.skill_a}-${p.skill_b}`}>
+                    <TableCell>
+                      <strong className="font-medium">{p.skill_a}</strong> + {p.skill_b}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{p.pair_count}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{p.support_pct}%</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{p.jaccard_similarity}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
 
-        <div className="card">
-          <div className="card-title">Emerging vs. Baseline Penetration</div>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Skill</th>
-                  <th>Status</th>
-                  <th>Baseline %</th>
-                  <th>Live %</th>
-                  <th>Delta</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card className="rounded-[14px] border-border bg-card shadow-sm">
+          <CardHeader className="px-5 pt-5 pb-2">
+            <CardTitle className="text-base font-semibold text-primary">
+              Emerging vs. baseline penetration
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            <Table>
+              <TableHeader className="bg-background">
+                <TableRow>
+                  <TableHead className="text-xs font-semibold text-muted-foreground">Skill</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Baseline %</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Live %</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Delta</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {(emergingQuery.data?.items ?? []).map((e) => (
-                  <tr key={e.skill_name}>
-                    <td><strong>{e.skill_name}</strong></td>
-                    <td>
-                      <span
-                        className={`badge ${
+                  <TableRow key={e.skill_name}>
+                    <TableCell className="font-medium">{e.skill_name}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={e.status === 'declining' ? 'destructive' : 'secondary'}
+                        className={
                           e.status === 'emerging'
-                            ? 'badge-success'
-                            : e.status === 'declining'
-                              ? 'badge-danger'
-                              : ''
-                        }`}
+                            ? 'bg-[#2e9e6e]/15 text-[#2e9e6e]'
+                            : undefined
+                        }
                       >
                         {e.status}
-                      </span>
-                    </td>
-                    <td className="font-mono">{e.baseline_pct}%</td>
-                    <td className="font-mono">{e.comparison_pct}%</td>
-                    <td className="font-mono">
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{e.baseline_pct}%</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{e.comparison_pct}%</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
                       {e.delta_pct >= 0 ? '+' : ''}
                       {e.delta_pct}%
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="card">
-        <div className="card-title">Monthly Posting &amp; Version Velocity</div>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Period</th>
-                <th>Postings</th>
-                <th>Versions Captured</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(trendsQuery.data?.periods ?? []).map((p) => (
-                <tr key={p.period}>
-                  <td className="font-mono">{p.period}</td>
-                  <td className="font-mono">{p.total_postings}</td>
-                  <td className="font-mono">{p.versions_captured}</td>
-                </tr>
+      <Card className="rounded-[14px] border-border bg-card shadow-sm">
+        <CardHeader className="px-5 pt-5 pb-2">
+          <CardTitle className="text-base font-semibold text-primary">
+            Monthly posting &amp; version velocity
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <Table>
+            <TableHeader className="bg-background">
+              <TableRow>
+                <TableHead className="text-xs font-semibold text-muted-foreground">Period</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-muted-foreground">Postings</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-muted-foreground">Versions captured</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(trendsQuery.data?.periods ?? []).map((pt) => (
+                <TableRow key={pt.period}>
+                  <TableCell className="font-mono tabular-nums">{pt.period}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{pt.total_postings}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{pt.versions_captured}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }

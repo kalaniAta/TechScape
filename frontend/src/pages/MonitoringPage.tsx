@@ -1,5 +1,23 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { api } from '../api/endpoints';
 import { ErrorState, LoadingState, StatCard } from '../components/UiState';
 import type { QuarantineItem } from '../types/api';
@@ -31,7 +49,21 @@ function parsePayloadPreview(rawJson?: string | null): Record<string, unknown> |
 
 function formatTimestamp(iso?: string | null): string {
   if (!iso) return '—';
-  return iso.replace('T', ' ').slice(0, 19);
+  return iso.replace('T', ' ').slice(0, 16);
+}
+
+function formatLatency(ms?: number | null): string {
+  if (ms === null || ms === undefined) return 'N/A';
+  if (ms >= 1000) return `${(ms / 1000).toFixed(1)} s`;
+  return `${Math.round(ms)} ms`;
+}
+
+function formatTierSummary(jobsByTier?: Record<string, number>): string {
+  if (!jobsByTier) return 'All tiers';
+  const parts: string[] = [];
+  if (jobsByTier.empirical_baseline !== undefined) parts.push(`${jobsByTier.empirical_baseline} baseline`);
+  if (jobsByTier.live_feed !== undefined) parts.push(`${jobsByTier.live_feed} live`);
+  return parts.length > 0 ? parts.join(' · ') : 'All tiers';
 }
 
 const FRIENDLY_FIELD_NAMES: Record<string, string> = {
@@ -142,111 +174,124 @@ export function MonitoringPage() {
     : null;
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-6">
+      <div className="page-header mb-0">
         <h1>System &amp; AI Monitoring</h1>
         <p>Corpus health, AI extraction telemetry, pipeline runs, and quarantined records.</p>
       </div>
 
-      <div className="kpi-grid">
-        <StatCard label="Total Corpus Jobs" value={m.corpus.total_jobs} sub={JSON.stringify(m.corpus.jobs_by_tier)} />
+      <div className="kpi-grid mb-0">
         <StatCard
-          label="AI Extractions"
+          label="Total corpus jobs"
+          value={m.corpus.total_jobs}
+          sub={formatTierSummary(m.corpus.jobs_by_tier)}
+        />
+        <StatCard
+          label="AI extractions"
           value={m.ai_extractions.total}
           sub={`Avg confidence: ${m.ai_extractions.avg_confidence ?? 'N/A'}`}
         />
         <StatCard
-          label="Pipeline Runs"
+          label="Pipeline runs"
           value={m.pipeline_health.total_runs}
-          sub={`Latest Accepted: ${m.pipeline_health.total_records_accepted} | Pending: ${m.pipeline_health.pending_quarantined_records ?? m.pipeline_health.total_quarantined_records} | Resolved: ${m.pipeline_health.resolved_quarantined_records ?? 0}`}
+          sub={`${m.pipeline_health.total_records_accepted} accepted · ${m.pipeline_health.pending_quarantined_records ?? m.pipeline_health.total_quarantined_records} pending`}
         />
         <StatCard
-          label="Agent Queries"
+          label="Agent queries"
           value={m.agent_telemetry.total_queries}
-          sub={`Avg latency: ${m.agent_telemetry.avg_latency_ms ?? 'N/A'} ms`}
+          sub={`Avg latency: ${formatLatency(m.agent_telemetry.avg_latency_ms)}`}
         />
       </div>
 
-      <div className="charts-grid">
-        <div className="card">
-          <div className="card-title">Recent Pipeline Runs</div>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Source / Tier</th>
-                  <th>Status</th>
-                  <th>Read</th>
-                  <th>Accepted</th>
-                  <th>Quarantined</th>
-                  <th>Time (UTC)</th>
-                </tr>
-              </thead>
-              <tbody>
+      <div className="grid grid-cols-1 gap-5">
+        <Card className="min-w-0 rounded-[14px] border-border bg-card shadow-sm">
+          <CardHeader className="px-5 pt-5 pb-2">
+            <CardTitle className="text-base font-semibold text-primary">
+              Recent pipeline runs
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            <Table>
+              <TableHeader className="bg-background">
+                <TableRow>
+                  <TableHead className="text-xs font-semibold text-muted-foreground">Source / Tier</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Read</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Accepted</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Quarantined</TableHead>
+                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Time (UTC)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {(runsQuery.data?.items ?? []).slice(0, runsVisible).map((r) => (
-                  <tr key={r.run_id}>
-                    <td>
-                      <strong>{r.source_name}</strong>
-                      <div style={{ fontSize: '11px', opacity: 0.7 }} className="font-mono">
+                  <TableRow key={r.run_id}>
+                    <TableCell>
+                      <strong className="font-medium">{r.source_name}</strong>
+                      <div className="font-mono text-[11px] text-muted-foreground">
                         {r.dataset_tier} · {r.run_id}
                       </div>
-                    </td>
-                    <td><span className="badge">{r.status}</span></td>
-                    <td className="font-mono">{r.records_read}</td>
-                    <td className="font-mono">{r.records_accepted}</td>
-                    <td className="font-mono">{r.records_quarantined}</td>
-                    <td className="font-mono" style={{ fontSize: '12px' }}>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{r.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{r.records_read}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{r.records_accepted}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{r.records_quarantined}</TableCell>
+                    <TableCell className="text-right font-mono text-xs whitespace-nowrap tabular-nums">
                       {formatTimestamp(r.created_at)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          {(runsQuery.data?.items?.length ?? 0) > runsVisible && (
-            <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '12px', opacity: 0.7 }}>
-                Showing {runsVisible} of {runsQuery.data?.items.length}
-              </span>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setRunsVisible((v) => v + 10)}
-              >
-                Show More
-              </button>
-            </div>
-          )}
-        </div>
+              </TableBody>
+            </Table>
+            {(runsQuery.data?.items?.length ?? 0) > runsVisible && (
+              <div className="mt-3 flex items-center justify-between">
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  Showing {runsVisible} of {runsQuery.data?.items.length}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setRunsVisible((v) => v + 10)}
+                >
+                  Show more
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-        <div className="card">
-          <div
-            className="card-title"
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
-          >
-            <span>Quarantined Records (Click row for full details)</span>
-            <button
+        <Card className="min-w-0 rounded-[14px] border-border bg-card shadow-sm">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-2">
+            <CardTitle className="text-base font-semibold text-primary">
+              Quarantined records (click row for details)
+            </CardTitle>
+            <Button
               type="button"
-              className="btn-secondary"
+              variant="outline"
+              size="sm"
               disabled={replayMutation.isPending}
               onClick={() => replayMutation.mutate()}
             >
-              {replayMutation.isPending ? 'Replaying...' : 'Replay Pending Records'}
-            </button>
-          </div>
-          {replayBanner && (
-            <div style={{ fontSize: '12px', marginBottom: '10px', opacity: 0.85 }}>{replayBanner}</div>
-          )}
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '28%' }}>Source / Record</th>
-                  <th style={{ width: '56%' }}>Validation Errors</th>
-                  <th style={{ width: '16%' }}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
+              {replayMutation.isPending ? 'Replaying...' : 'Replay pending records'}
+            </Button>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            {replayBanner && (
+              <Alert className="mb-3 rounded-xl border-border bg-background">
+                <AlertDescription className="text-xs text-foreground">{replayBanner}</AlertDescription>
+              </Alert>
+            )}
+            <Table className="md:table-fixed">
+              <TableHeader className="bg-background">
+                <TableRow>
+                  <TableHead className="md:w-[30%] text-xs font-semibold text-muted-foreground">Source / Record</TableHead>
+                  <TableHead className="md:w-[54%] text-xs font-semibold text-muted-foreground">Validation errors</TableHead>
+                  <TableHead className="md:w-[16%] text-right text-xs font-semibold text-muted-foreground">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {(quarantineQuery.data?.items ?? []).slice(0, quarantineVisible).map((q) => {
                   const errs = parseErrors(q.errors_json);
                   const payload = parsePayloadPreview(q.raw_payload_json);
@@ -255,163 +300,118 @@ export function MonitoringPage() {
                   const isSelected = selectedQuarantine?.quarantine_id === q.quarantine_id;
 
                   return (
-                    <tr
+                    <TableRow
                       key={q.quarantine_id}
                       onClick={() => setSelectedQuarantine(isSelected ? null : q)}
-                      style={{
-                        cursor: 'pointer',
-                        backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.08)' : undefined,
-                      }}
+                      className={isSelected ? 'cursor-pointer bg-accent/15' : 'cursor-pointer'}
                     >
-                      <td style={{ maxWidth: '170px' }}>
-                        <strong style={{ display: 'block', wordBreak: 'break-word' }}>{title}</strong>
-                        <div style={{ fontSize: '11px', opacity: 0.7 }} className="font-mono">
+                      <TableCell className="align-top whitespace-normal">
+                        <strong className="block break-words font-medium text-foreground">{title}</strong>
+                        <div className="font-mono text-[11px] text-muted-foreground">
                           {q.source_name}
                         </div>
-                      </td>
-                      <td style={{ fontSize: '12px', minWidth: '260px' }}>
-                        <div
-                          style={{
-                            display: '-webkit-box',
-                            WebkitLineClamp: 3,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {summary}
-                        </div>
-                      </td>
-                      <td><span className="badge badge-warning">{q.status}</span></td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="align-top text-xs whitespace-normal">
+                        <div className="line-clamp-3 break-words text-muted-foreground">{summary}</div>
+                      </TableCell>
+                      <TableCell className="text-right align-top">
+                        <Badge variant="secondary" className="bg-[#d4943a]/15 text-[#9a6518]">
+                          {q.status}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-          {(quarantineQuery.data?.items?.length ?? 0) > quarantineVisible && (
-            <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '12px', opacity: 0.7 }}>
-                Showing {quarantineVisible} of {quarantineQuery.data?.items.length}
-              </span>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setQuarantineVisible((v) => v + 10)}
-              >
-                Show More
-              </button>
-            </div>
-          )}
-        </div>
+              </TableBody>
+            </Table>
+            {(quarantineQuery.data?.items?.length ?? 0) > quarantineVisible && (
+              <div className="mt-3 flex items-center justify-between">
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  Showing {quarantineVisible} of {quarantineQuery.data?.items.length}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setQuarantineVisible((v) => v + 10)}
+                >
+                  Show more
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
-      {selectedQuarantine && (
-        <div
-          onClick={() => setSelectedQuarantine(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.55)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-            zIndex: 1000,
-          }}
-        >
-          <div
-            className="card"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: '760px',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
-            }}
-          >
-            <div
-              className="card-title"
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}
-            >
-              <span>
-                {selectedPayload?.job_title ? String(selectedPayload.job_title) : 'Quarantined Record Detail'}
-              </span>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setSelectedQuarantine(null)}
-              >
-                Close
-              </button>
-            </div>
+      <Dialog open={Boolean(selectedQuarantine)} onOpenChange={(open) => !open && setSelectedQuarantine(null)}>
+        <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+          {selectedQuarantine && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-base font-semibold text-primary">
+                  {selectedPayload?.job_title ? String(selectedPayload.job_title) : 'Quarantined record detail'}
+                </DialogTitle>
+              </DialogHeader>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                gap: '10px',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                background: 'rgba(15, 23, 42, 0.04)',
-                fontSize: '12px',
-                marginBottom: '14px',
-              }}
-            >
-              <div>
-                <div style={{ opacity: 0.65 }}>Quarantine ID</div>
-                <strong className="font-mono">{selectedQuarantine.quarantine_id}</strong>
+              <div className="grid grid-cols-1 gap-2.5 rounded-lg bg-background p-3 text-xs sm:grid-cols-2 md:grid-cols-4">
+                <div>
+                  <div className="text-muted-foreground">Quarantine ID</div>
+                  <strong className="font-mono">{selectedQuarantine.quarantine_id}</strong>
+                </div>
+                <div>
+                  <div className="text-muted-foreground">Source / Status</div>
+                  <div className="flex items-center gap-1.5">
+                    <strong>{selectedQuarantine.source_name}</strong>
+                    <Badge variant="secondary" className="bg-[#d4943a]/15 text-[#9a6518]">
+                      {selectedQuarantine.status}
+                    </Badge>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground">Company</div>
+                  <strong>{selectedPayload?.company ? String(selectedPayload.company) : 'N/A'}</strong>
+                </div>
+                <div>
+                  <div className="text-muted-foreground">Captured (UTC)</div>
+                  <strong className="font-mono">{formatTimestamp(selectedQuarantine.created_at)}</strong>
+                </div>
               </div>
-              <div>
-                <div style={{ opacity: 0.65 }}>Source / Status</div>
-                <strong>{selectedQuarantine.source_name}</strong> ·{' '}
-                <span className="badge badge-warning">{selectedQuarantine.status}</span>
-              </div>
-              <div>
-                <div style={{ opacity: 0.65 }}>Company</div>
-                <strong>{selectedPayload?.company ? String(selectedPayload.company) : 'N/A'}</strong>
-              </div>
-              <div>
-                <div style={{ opacity: 0.65 }}>Captured (UTC)</div>
-                <strong className="font-mono">{formatTimestamp(selectedQuarantine.created_at)}</strong>
-              </div>
-            </div>
 
-            <h4 style={{ marginBottom: '6px' }}>Summary</h4>
-            <p style={{ fontSize: '13px', marginBottom: '14px' }}>
-              {summarizeErrors(selectedErrors, selectedQuarantine.errors_json)}
-            </p>
+              <div className="space-y-3 text-sm">
+                <div>
+                  <h4 className="mb-1 font-semibold text-primary">Summary</h4>
+                  <p className="text-[13px] text-foreground">
+                    {summarizeErrors(selectedErrors, selectedQuarantine.errors_json)}
+                  </p>
+                </div>
 
-            <h4 style={{ marginBottom: '6px' }}>Validation Errors ({selectedErrors.length})</h4>
-            <ul style={{ marginBottom: '14px', paddingLeft: '20px', fontSize: '13px' }}>
-              {selectedErrors.map((err, i) => (
-                <li key={i}>
-                  <strong className="font-mono">{err.field || '__root__'}</strong> ({err.error_type}):{' '}
-                  {err.message}
-                </li>
-              ))}
-            </ul>
+                <div>
+                  <h4 className="mb-1 font-semibold text-primary">
+                    Validation errors ({selectedErrors.length})
+                  </h4>
+                  <ul className="list-disc space-y-1 pl-5 text-[13px]">
+                    {selectedErrors.map((err, i) => (
+                      <li key={i}>
+                        <strong className="font-mono">{err.field || '__root__'}</strong> ({err.error_type}):{' '}
+                        {err.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-            <h4 style={{ marginBottom: '6px' }}>Raw Payload</h4>
-            <pre
-              className="font-mono"
-              style={{
-                fontSize: '12px',
-                padding: '12px',
-                borderRadius: '8px',
-                background: '#0f172a',
-                color: '#e2e8f0',
-                overflowX: 'auto',
-                maxHeight: '280px',
-              }}
-            >
-              {selectedPayload
-                ? JSON.stringify(selectedPayload, null, 2)
-                : selectedQuarantine.raw_payload_json || 'No raw payload stored.'}
-            </pre>
-          </div>
-        </div>
-      )}
+                <div>
+                  <h4 className="mb-1 font-semibold text-primary">Raw payload</h4>
+                  <pre className="max-h-72 overflow-x-auto rounded-lg bg-[#06274c] p-3 font-mono text-xs text-[#f0eff2]">
+                    {selectedPayload
+                      ? JSON.stringify(selectedPayload, null, 2)
+                      : selectedQuarantine.raw_payload_json || 'No raw payload stored.'}
+                  </pre>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

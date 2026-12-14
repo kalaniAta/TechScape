@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ErrorState, LoadingState, StatCard } from '../components/UiState';
 import { useJobsData } from '../hooks/useMarketData';
 
@@ -34,16 +35,16 @@ export function SalaryPage() {
   }));
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-6">
+      <div className="page-header mb-0">
         <h1>Compensation &amp; Currency</h1>
         <p>Salary transparency, currency mix, and LKR compensation benchmarks.</p>
       </div>
 
-      <div className="kpi-grid">
-        <StatCard label="Salary Disclosed" value={`${disclosureRate}%`} sub={`${disclosed.length} of ${jobs.length} postings`} />
+      <div className="kpi-grid mb-0">
+        <StatCard label="Salary disclosed" value={`${disclosureRate}%`} sub={`${disclosed.length} of ${jobs.length} postings`} />
         <StatCard
-          label="Median LKR Midpoint"
+          label="Median LKR midpoint"
           value={medianLkr ? `LKR ${Math.round(medianLkr).toLocaleString()}` : 'N/A'}
           sub={`${lkrJobs.length} LKR-denominated postings`}
         />
@@ -54,24 +55,39 @@ export function SalaryPage() {
         />
       </div>
 
-      <div className="card">
-        <div className="card-title">Average Disclosed LKR Salary by Seniority</div>
-        {bySeniority.length === 0 ? (
-          <p className="kpi-sub">No LKR salary disclosures in the current filtered slice.</p>
-        ) : (
-          <div style={{ width: '100%', height: 320 }}>
-            <ResponsiveContainer>
-              <BarChart data={bySeniority}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="seniority" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="avgLkr" fill="#8db4a2" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
+      <Card className="rounded-[14px] border-border bg-card shadow-sm">
+        <CardHeader className="px-5 pt-5 pb-2">
+          <CardTitle className="text-base font-semibold text-primary">
+            Average disclosed LKR salary by seniority
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          {bySeniority.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No LKR salary disclosures in the current filtered slice.
+            </p>
+          ) : (
+            <div style={{ width: '100%', height: 320 }}>
+              <ResponsiveContainer>
+                <BarChart data={bySeniority}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(6, 39, 76, 0.08)" />
+                  <XAxis dataKey="seniority" tick={{ fontSize: 12, fill: '#1a2332' }} />
+                  <YAxis tick={{ fontSize: 12, fill: '#4a6072' }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid rgba(6, 39, 76, 0.14)',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Bar dataKey="avgLkr" name="Avg LKR" fill="#8db4a2" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

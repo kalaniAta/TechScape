@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Download, Send } from 'lucide-react';
+import { AlertCircle, Download, Send } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { api } from '../api/endpoints';
 import type { AgentQueryResponse } from '../types/api';
 
@@ -38,91 +42,94 @@ export function AgentPage() {
   }
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-5">
+      <div className="page-header mb-0">
         <h1>AI Research Agent</h1>
         <p>Ask analytical questions grounded in the SQLite labour market database.</p>
       </div>
 
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-          {PRESET_PROMPTS.map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                setQuery(prompt);
-                mutation.mutate({ query: prompt, dataset_tier: tier });
-              }}
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
+      <Card className="rounded-[14px] border-border bg-card shadow-sm">
+        <CardContent className="space-y-4 p-5">
+          <div className="flex flex-wrap gap-2">
+            {PRESET_PROMPTS.map((prompt) => (
+              <Button
+                key={prompt}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setQuery(prompt);
+                  mutation.mutate({ query: prompt, dataset_tier: tier });
+                }}
+              >
+                {prompt}
+              </Button>
+            ))}
+          </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          <input
-            type="text"
-            className="filter-input"
-            style={{ flex: 1, minWidth: 240 }}
-            placeholder="Ask a research question (min 3 characters)..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <select
-            className="filter-select"
-            value={tier}
-            onChange={(e) => setTier(e.target.value)}
-          >
-            <option value="all">All Tiers</option>
-            <option value="empirical_baseline">Empirical Baseline</option>
-            <option value="live_feed">Live Feed</option>
-          </select>
-          <button
-            type="submit"
-            className="btn-primary"
-            disabled={mutation.isPending || query.trim().length < 3}
-          >
-            <Send size={16} />
-            <span>{mutation.isPending ? 'Running...' : 'Run Query'}</span>
-          </button>
-        </form>
-      </div>
+          <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-2.5">
+            <Input
+              type="text"
+              className="min-w-[240px] flex-1"
+              placeholder="Ask a research question (min 3 characters)..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <select
+              className="filter-select"
+              value={tier}
+              onChange={(e) => setTier(e.target.value)}
+              aria-label="Select dataset tier for agent query"
+            >
+              <option value="all">All tiers</option>
+              <option value="empirical_baseline">Empirical baseline</option>
+              <option value="live_feed">Live feed</option>
+            </select>
+            <Button
+              type="submit"
+              disabled={mutation.isPending || query.trim().length < 3}
+              className="gap-1.5"
+            >
+              <Send size={16} strokeWidth={1.5} />
+              <span>{mutation.isPending ? 'Running...' : 'Run query'}</span>
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {mutation.isError && (
-        <div className="alert-banner alert-error">{mutation.error.message}</div>
+        <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-card">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Query failed</AlertTitle>
+          <AlertDescription>{mutation.error.message}</AlertDescription>
+        </Alert>
       )}
 
       {result && (
-        <div className="card">
-          <div className="card-title">
-            <span>Research Report</span>
-            <button type="button" className="btn-secondary" onClick={downloadMarkdown}>
-              <Download size={14} style={{ marginRight: 6 }} />
-              Download .md
-            </button>
-          </div>
+        <Card className="rounded-[14px] border-border bg-card shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 px-5 pt-5 pb-3">
+            <CardTitle className="text-base font-semibold text-primary">
+              Research report
+            </CardTitle>
+            <Button type="button" variant="outline" size="sm" onClick={downloadMarkdown} className="gap-1.5">
+              <Download size={14} strokeWidth={1.5} />
+              <span>Download .md</span>
+            </Button>
+          </CardHeader>
 
-          <pre
-            style={{
-              whiteSpace: 'pre-wrap',
-              fontFamily: 'var(--font-main)',
-              fontSize: '0.9rem',
-              lineHeight: 1.65,
-              marginBottom: 16,
-            }}
-          >
-            {result.answer_markdown}
-          </pre>
+          <CardContent className="space-y-4 px-5 pb-5">
+            <pre className="font-sans text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+              {result.answer_markdown}
+            </pre>
 
-          <div className="kpi-sub font-mono">
-            Mode: {result.mode} | Latency: {result.latency_ms ?? '-'} ms | Tools:{' '}
-            {result.tools_called.join(', ') || 'none'} | Citations:{' '}
-            {result.citations.map((c) => `${c.dataset_tier} (n=${c.sample_size})`).join(' | ') ||
-              'N/A'}
-          </div>
-        </div>
+            <div className="font-mono text-xs text-muted-foreground tabular-nums">
+              Mode: {result.mode} | Latency: {result.latency_ms ?? '-'} ms | Tools:{' '}
+              {result.tools_called.join(', ') || 'none'} | Citations:{' '}
+              {result.citations.map((c) => `${c.dataset_tier} (n=${c.sample_size})`).join(' | ') ||
+                'N/A'}
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

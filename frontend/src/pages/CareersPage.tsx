@@ -1,5 +1,15 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ErrorState, LoadingState } from '../components/UiState';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { EmptyState, ErrorState, LoadingState } from '../components/UiState';
+import { useDataset } from '../context/DatasetContext';
 import { useJobsData } from '../hooks/useMarketData';
 import type { JobItem } from '../types/api';
 
@@ -12,12 +22,24 @@ function calcMedian(nums: number[]): number | null {
 }
 
 export function CareersPage() {
+  const { resetFilters } = useDataset();
   const { data, isLoading, isError, error } = useJobsData();
 
   if (isLoading) return <LoadingState />;
   if (isError) return <ErrorState message={error.message} />;
 
   const jobs = data?.items ?? [];
+  if (jobs.length === 0) {
+    return (
+      <div className="space-y-5">
+        <div className="page-header mb-0">
+          <h1>Career Tracks &amp; Volume</h1>
+          <p>Posting distribution, experience benchmarks, and median LKR compensation by track.</p>
+        </div>
+        <EmptyState onReset={resetFilters} />
+      </div>
+    );
+  }
   const grouped = jobs.reduce<Record<string, JobItem[]>>((acc, job) => {
     const cat = job.career_category || 'Uncategorized';
     if (!acc[cat]) acc[cat] = [];
@@ -47,56 +69,73 @@ export function CareersPage() {
     .sort((a, b) => b.total_postings - a.total_postings);
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-5">
+      <div className="page-header mb-0">
         <h1>Career Tracks &amp; Volume</h1>
         <p>Posting distribution, experience benchmarks, and median LKR compensation by track.</p>
       </div>
 
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div className="card-title">Postings by Career Track</div>
-        <div style={{ width: '100%', height: 320 }}>
-          <ResponsiveContainer>
-            <BarChart data={roles}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="career_category" tick={{ fontSize: 11 }} />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="total_postings" fill="#8db4a2" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      <Card className="rounded-[14px] border-border bg-card shadow-sm">
+        <CardHeader className="px-5 pt-5 pb-2">
+          <CardTitle className="text-base font-semibold text-primary">
+            Postings by career track
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <div style={{ width: '100%', height: 320 }}>
+            <ResponsiveContainer>
+              <BarChart data={roles}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(6, 39, 76, 0.08)" />
+                <XAxis dataKey="career_category" tick={{ fontSize: 11, fill: '#4a6072' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#4a6072' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid rgba(6, 39, 76, 0.14)',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar dataKey="total_postings" name="Postings" fill="#8db4a2" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="card">
-        <div className="card-title">Career Track Breakdown</div>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Career Category</th>
-                <th>Postings</th>
-                <th>Avg Min Exp (yrs)</th>
-                <th>Median Min Exp</th>
-                <th>Median LKR Salary</th>
-              </tr>
-            </thead>
-            <tbody>
+      <Card className="rounded-[14px] border-border bg-card shadow-sm">
+        <CardHeader className="px-5 pt-5 pb-2">
+          <CardTitle className="text-base font-semibold text-primary">
+            Career track breakdown
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <Table>
+            <TableHeader className="bg-background">
+              <TableRow>
+                <TableHead className="text-xs font-semibold text-muted-foreground">Career category</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-muted-foreground">Postings</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-muted-foreground">Avg min exp (yrs)</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-muted-foreground">Median min exp</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-muted-foreground">Median LKR salary</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {roles.map((r) => (
-                <tr key={r.career_category}>
-                  <td><strong>{r.career_category}</strong></td>
-                  <td className="font-mono">{r.total_postings}</td>
-                  <td className="font-mono">{r.avg_experience_min ?? 'N/A'}</td>
-                  <td className="font-mono">{r.median_experience_min ?? 'N/A'}</td>
-                  <td className="font-mono">
+                <TableRow key={r.career_category}>
+                  <TableCell className="font-medium text-foreground">{r.career_category}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{r.total_postings}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{r.avg_experience_min ?? 'N/A'}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{r.median_experience_min ?? 'N/A'}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
                     {r.median_lkr_salary ? `LKR ${r.median_lkr_salary.toLocaleString()}` : 'Undisclosed'}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }
